@@ -26,7 +26,7 @@ class ShipperFileReceivedDialog extends StatelessWidget {
     String? leadId,
     String? requestId,
   }) {
-    if (Get.isDialogOpen == true) return;
+    if (Get.context == null || Get.isDialogOpen == true) return;
     Get.dialog(
       PopScope(
         canPop: false,

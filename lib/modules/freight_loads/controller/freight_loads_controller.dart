@@ -24,18 +24,22 @@ class FreightLoadsController extends GetxController {
       <FreightLoadSummaryStatModel>[].obs;
   final RxList<FreightLoadItemModel> freightLoadsList =
       <FreightLoadItemModel>[].obs;
-  final Rx<FreightLoadItemModel?> detailLoadItem =
-      Rx<FreightLoadItemModel?>(null);
+  final Rx<FreightLoadItemModel?> detailLoadItem = Rx<FreightLoadItemModel?>(
+    null,
+  );
   final RxList<CarrierBidModel> carrierBidsList = <CarrierBidModel>[].obs;
   final Rx<Map<String, dynamic>> bidsStats = Rx<Map<String, dynamic>>({});
   final Rx<Map<String, dynamic>> bidRange = Rx<Map<String, dynamic>>({});
-  final RxInt selectedDetailsTabIndex = 1.obs;
+  final RxInt selectedDetailsTabIndex = 0.obs;
   final RxString selectedLoadId = ''.obs;
   final RxString searchQuery = ''.obs;
+  final RxBool isTableLoading = false.obs;
   final RxString selectedStatus = ''.obs;
   final RxInt currentPage = 1.obs;
   final RxInt totalResults = 0.obs;
   static const int pageSize = 20;
+  final RxString bidSortBy = 'Low to High'.obs;
+  final RxString bidFilterStatus = 'All Bids'.obs;
   Worker? _searchWorker;
   StreamSubscription<PlantSocketEvent>? _socketSubscription;
 
@@ -45,18 +49,18 @@ class FreightLoadsController extends GetxController {
     selectedLoadId.value = Get.parameters['id'] ?? '';
     _searchWorker = debounce<String>(searchQuery, (_) {
       currentPage.value = 1;
-      loadData();
-    }, time: const Duration(milliseconds: 450));
+      loadData(isSearchOrFilter: true);
+    }, time: const Duration(milliseconds: 500));
     if (Get.isRegistered<PlantSocketService>()) {
-      _socketSubscription = Get.find<PlantSocketService>().listenFor({
-        'freight_bid_submitted',
-        'all_freight_bids_submitted',
-      }, (_) {
-        loadData();
-        if (selectedLoadId.value.isNotEmpty) {
-          loadCarrierBidsData(selectedLoadId.value);
-        }
-      });
+      _socketSubscription = Get.find<PlantSocketService>().listenFor(
+        {'freight_bid_submitted', 'all_freight_bids_submitted'},
+        (_) {
+          loadData();
+          if (selectedLoadId.value.isNotEmpty) {
+            loadCarrierBidsData(selectedLoadId.value);
+          }
+        },
+      );
     }
     loadData();
     if (selectedLoadId.value.isNotEmpty) {
@@ -67,9 +71,132 @@ class FreightLoadsController extends GetxController {
   void initDetails(String id) {
     if (id.isEmpty) return;
     selectedLoadId.value = id;
+    selectedDetailsTabIndex.value = 0;
     detailLoadItem.value = null;
+    bidSortBy.value = 'Low to High';
+    bidFilterStatus.value = 'All Bids';
     carrierBidsList.clear();
     loadCarrierBidsData(id);
+  }
+
+  void setBidSort(String sort) {
+    bidSortBy.value = sort;
+  }
+
+  void setBidFilter(String filter) {
+    bidFilterStatus.value = filter;
+  }
+
+  List<CarrierBidModel> get filteredCarrierBids {
+    List<CarrierBidModel> list = List<CarrierBidModel>.from(carrierBidsList);
+
+    // 1. Status Filter
+    final filter = bidFilterStatus.value;
+    if (filter == 'Awarded') {
+      list = list.where((b) {
+        final st = b.status.toLowerCase();
+        return b.isAwarded || st == 'awarded' || st == 'selected';
+      }).toList();
+    } else if (filter == 'Submitted' || filter == 'Active Bids') {
+      list = list.where((b) {
+        final st = b.status.toLowerCase();
+        final amt = b.bidAmount.toLowerCase();
+        final isPending =
+            amt == 'pending' ||
+            amt == '-' ||
+            amt == '—' ||
+            st == 'pending' ||
+            st == 'invited' ||
+            st == 'bidding_sent';
+        return !isPending;
+      }).toList();
+    } else if (filter == 'Pending') {
+      list = list.where((b) {
+        final st = b.status.toLowerCase();
+        final amt = b.bidAmount.toLowerCase();
+        final isPending =
+            amt == 'pending' ||
+            amt == '-' ||
+            amt == '—' ||
+            st == 'pending' ||
+            st == 'invited' ||
+            st == 'bidding_sent';
+        return isPending;
+      }).toList();
+    }
+
+    // 2. Sorting
+    final sort = bidSortBy.value;
+    list.sort((a, b) {
+      final cleanA = a.bidAmount.replaceAll(RegExp(r'[^0-9.]'), '');
+      final cleanB = b.bidAmount.replaceAll(RegExp(r'[^0-9.]'), '');
+      final valA = double.tryParse(cleanA);
+      final valB = double.tryParse(cleanB);
+      final hasAmtA = valA != null && valA > 0;
+      final hasAmtB = valB != null && valB > 0;
+
+      switch (sort) {
+        case 'Low to High':
+          if (hasAmtA && hasAmtB) return valA.compareTo(valB);
+          if (hasAmtA) return -1;
+          if (hasAmtB) return 1;
+          return a.carrierName.compareTo(b.carrierName);
+
+        case 'High to Low':
+          if (hasAmtA && hasAmtB) return valB.compareTo(valA);
+          if (hasAmtA) return -1;
+          if (hasAmtB) return 1;
+          return a.carrierName.compareTo(b.carrierName);
+
+        case 'Highest Rating':
+          final ratingComp = b.rating.compareTo(a.rating);
+          if (ratingComp != 0) return ratingComp;
+          if (hasAmtA && hasAmtB) return valA.compareTo(valB);
+          return 0;
+
+        case 'Fastest Delivery':
+          final matchA = RegExp(r'\d+').firstMatch(a.deliveryDays);
+          final matchB = RegExp(r'\d+').firstMatch(b.deliveryDays);
+          final daysA = matchA != null
+              ? int.tryParse(matchA.group(0)!) ?? 9999
+              : 9999;
+          final daysB = matchB != null
+              ? int.tryParse(matchB.group(0)!) ?? 9999
+              : 9999;
+          if (daysA != daysB) return daysA.compareTo(daysB);
+          if (hasAmtA && hasAmtB) return valA.compareTo(valB);
+          return 0;
+
+        case 'Most Recent':
+          final dA = _parseBidDate(a.submittedDate);
+          final dB = _parseBidDate(b.submittedDate);
+          if (dA != null && dB != null) return dB.compareTo(dA);
+          if (dA != null) return -1;
+          if (dB != null) return 1;
+          return b.submittedDate.compareTo(a.submittedDate);
+
+        default:
+          return 0;
+      }
+    });
+
+    return list;
+  }
+
+  DateTime? _parseBidDate(String dateStr) {
+    if (dateStr.isEmpty || dateStr.toLowerCase() == 'pending') return null;
+    try {
+      final parts = dateStr.split('/');
+      if (parts.length == 3) {
+        final p0 = int.tryParse(parts[0]) ?? 1;
+        final p1 = int.tryParse(parts[1]) ?? 1;
+        final p2 = int.tryParse(parts[2]) ?? 2026;
+        return DateTime(p2, p1, p0);
+      }
+      return DateTime.tryParse(dateStr);
+    } catch (_) {
+      return null;
+    }
   }
 
   @override
@@ -79,8 +206,12 @@ class FreightLoadsController extends GetxController {
     super.onClose();
   }
 
-  Future<void> loadData() async {
-    isLoading.value = true;
+  Future<void> loadData({bool isSearchOrFilter = false}) async {
+    if (isSearchOrFilter || freightLoadsList.isNotEmpty) {
+      isTableLoading.value = true;
+    } else {
+      isLoading.value = true;
+    }
     errorMessage.value = '';
     try {
       final results = await Future.wait([
@@ -100,12 +231,15 @@ class FreightLoadsController extends GetxController {
       freightLoadsList.clear();
     } finally {
       isLoading.value = false;
+      isTableLoading.value = false;
     }
   }
 
   void showFilterDialog() => Get.dialog(
     FreightFilterDialog(
+      initialStatus: selectedStatus.value.isEmpty ? null : selectedStatus.value,
       statuses: freightLoadsList.map((item) => item.status).toSet().toList(),
+      projects: freightLoadsList.map((item) => item.project).toSet().toList(),
       onApplyStatus: (status) {
         selectedStatus.value = status ?? '';
         currentPage.value = 1;
@@ -269,11 +403,18 @@ class FreightLoadsController extends GetxController {
             item['deliveryNumber'] ?? item['requestId'] ?? item['_id'],
           ),
           requestedDate: _date(item['requestedAt'] ?? item['createdAt']),
-          project: _text(item['projectName'] ?? project['projectName'] ?? project['name']),
+          project: _text(
+            item['projectName'] ?? project['projectName'] ?? project['name'],
+          ),
           description: _text(item['description'] ?? item['itemDescription']),
-          routeFrom: _text(item['pickupLocation'] ?? route['from'] ?? route['pickupLocation']),
+          routeFrom: _text(
+            item['pickupLocation'] ?? route['from'] ?? route['pickupLocation'],
+          ),
           routeTo: _text(
-            item['deliveryLocation'] ?? item['siteLocation'] ?? route['to'] ?? route['deliveryLocation'],
+            item['deliveryLocation'] ??
+                item['siteLocation'] ??
+                route['to'] ??
+                route['deliveryLocation'],
           ),
           pickupDate: _date(item['pickupDate']),
           deliveryDate: _date(item['deliveryDate']),
@@ -286,16 +427,29 @@ class FreightLoadsController extends GetxController {
           loadWeight: loadSize['weight'] == null && item['weight'] == null
               ? '-'
               : '${_number(loadSize['weight'] ?? item['weight'])} lbs',
-          packageCount: loadSize['packageCount'] == null && item['packageCount'] == null
+          packageCount:
+              loadSize['packageCount'] == null && item['packageCount'] == null
               ? ''
               : '${loadSize['packageCount'] ?? item['packageCount']} packages',
-          dimensions: _formatDimensions(loadSize['dimensions'] ?? item['dimensions']),
+          dimensions: _formatDimensions(
+            loadSize['dimensions'] ?? item['dimensions'],
+          ),
           distance: _text(route['distance'] ?? item['distance']),
-          materialType: _formatListOrString(item['materialType'] ?? item['material']),
-          equipment: _formatListOrString(item['equipment'] ?? item['loadingEquipment']),
-          receivingPocName: _text(poc['name'] ?? item['pocName'] ?? item['receivingPocName']),
-          receivingPocPhone: _text(poc['phone'] ?? item['pocPhone'] ?? item['receivingPocPhone']),
-          specialRequirements: _text(item['specialRequirements'] ?? item['requirements']),
+          materialType: _formatListOrString(
+            item['materialType'] ?? item['material'],
+          ),
+          equipment: _formatListOrString(
+            item['equipment'] ?? item['loadingEquipment'],
+          ),
+          receivingPocName: _text(
+            poc['name'] ?? item['pocName'] ?? item['receivingPocName'],
+          ),
+          receivingPocPhone: _text(
+            poc['phone'] ?? item['pocPhone'] ?? item['receivingPocPhone'],
+          ),
+          specialRequirements: _text(
+            item['specialRequirements'] ?? item['requirements'],
+          ),
           additionalNotes: _text(item['additionalNotes'] ?? item['notes']),
         );
       }),
@@ -306,7 +460,9 @@ class FreightLoadsController extends GetxController {
     if (detailLoadItem.value != null) return detailLoadItem.value;
     if (selectedLoadId.value.isEmpty) return null;
     return freightLoadsList.firstWhereOrNull(
-      (item) => item.id == selectedLoadId.value || item.requestId == selectedLoadId.value,
+      (item) =>
+          item.id == selectedLoadId.value ||
+          item.requestId == selectedLoadId.value,
     );
   }
 
@@ -342,10 +498,7 @@ class FreightLoadsController extends GetxController {
   void openFreightRequestDetails(FreightLoadItemModel item) {
     final id = item.id.isNotEmpty ? item.id : item.requestId;
     initDetails(id);
-    Get.toNamed(
-      AppRoutes.freightRequestDetails,
-      parameters: {'id': id},
-    );
+    Get.toNamed(AppRoutes.freightRequestDetails, parameters: {'id': id});
   }
 
   Future<void> loadCarrierBidsData(String deliveryId) async {
@@ -354,7 +507,9 @@ class FreightLoadsController extends GetxController {
     try {
       final results = await Future.wait([
         repository.bids(deliveryId).catchError((_) => <String, dynamic>{}),
-        repository.freightDetail(deliveryId).catchError((_) => <String, dynamic>{}),
+        repository
+            .freightDetail(deliveryId)
+            .catchError((_) => <String, dynamic>{}),
       ]);
       final bidsData = results[0];
       final detailData = results[1];
@@ -370,7 +525,9 @@ class FreightLoadsController extends GetxController {
         bidRange.value = {};
       }
 
-      final rawBids = bidsData['bids'] is List ? bidsData['bids'] as List : const [];
+      final rawBids = bidsData['bids'] is List
+          ? bidsData['bids'] as List
+          : const [];
       carrierBidsList.assignAll(
         rawBids.whereType<Map>().map((entry) {
           final item = Map<String, dynamic>.from(entry);
@@ -379,14 +536,49 @@ class FreightLoadsController extends GetxController {
               ? item['rating'] as num
               : num.tryParse('${item['rating']}') ?? 0;
           final statusVal = _text(item['status'] ?? item['bidStatus'] ?? '');
-          final isAwardedVal = statusVal.toLowerCase() == 'selected' ||
-              statusVal.toLowerCase() == 'awarded' ||
-              item['isSelected'] == true ||
-              item['isAwarded'] == true;
 
-          final submittedRaw = item['submittedAt'] ?? item['createdAt'] ?? item['submittedDate'];
-          final subDate = _formatSubmittedDate(submittedRaw);
-          final notesVal = _text(item['carrierNote'] ?? item['notes'] ?? item['carrierNotes']);
+          final amountRaw = item['amount'] ?? item['bidAmount'];
+          final parsedAmount = amountRaw is num
+              ? amountRaw
+              : (amountRaw != null
+                    ? num.tryParse(
+                        '$amountRaw'.replaceAll(RegExp(r'[^0-9.]'), ''),
+                      )
+                    : null);
+          final bool hasValidAmount = parsedAmount != null && parsedAmount > 0;
+          final bool isPending =
+              !hasValidAmount ||
+              statusVal.toLowerCase() == 'pending' ||
+              statusVal.toLowerCase() == 'invited' ||
+              statusVal.toLowerCase() == 'bidding_sent';
+
+          final isAwardedVal =
+              hasValidAmount &&
+              (statusVal.toLowerCase() == 'selected' ||
+                  statusVal.toLowerCase() == 'awarded' ||
+                  item['isSelected'] == true ||
+                  item['isAwarded'] == true);
+
+          final submittedRaw =
+              item['submittedAt'] ?? item['createdAt'] ?? item['submittedDate'];
+          final subDate =
+              (hasValidAmount &&
+                  submittedRaw != null &&
+                  submittedRaw.toString().trim().isNotEmpty)
+              ? _formatSubmittedDate(submittedRaw)
+              : 'Pending';
+
+          final notesRaw = _text(
+            item['carrierNote'] ?? item['notes'] ?? item['carrierNotes'],
+          );
+          final notesVal = (notesRaw == '-' || notesRaw == '—') ? '' : notesRaw;
+
+          final transitRaw = _text(item['deliveryDays'] ?? item['transitTime']);
+          final transitVal = (transitRaw == '-' || transitRaw == '—')
+              ? ''
+              : transitRaw;
+
+          final bidAmt = hasValidAmount ? _money(parsedAmount) : 'Pending';
 
           return CarrierBidModel(
             id: _text(item['_id'] ?? item['id'] ?? item['bidId']),
@@ -394,22 +586,66 @@ class FreightLoadsController extends GetxController {
               item['carrierName'] ?? carrier['companyName'] ?? carrier['name'],
             ),
             rating: ratingValue.toDouble(),
-            bidAmount: _money(item['amount'] ?? item['bidAmount']),
-            isBestRate: item['isLowest'] == true || item['isBestRate'] == true,
-            deliveryDays: _text(item['deliveryDays'] ?? item['transitTime']),
-            status: statusVal,
+            bidAmount: bidAmt,
+            isBestRate:
+                hasValidAmount &&
+                (item['isLowest'] == true || item['isBestRate'] == true),
+            deliveryDays: transitVal,
+            status: isPending ? 'Pending' : statusVal,
             isAwarded: isAwardedVal,
             submittedDate: subDate,
             carrierNotes: notesVal,
-            canRequestResubmit: item['canRequestResubmit'] != false,
+            canRequestResubmit:
+                hasValidAmount && item['canRequestResubmit'] != false,
             resubmitRequestedAt: item['resubmitRequestedAt']?.toString(),
-            resubmitNote: item['plantNote']?.toString() ?? item['resubmitNote']?.toString(),
+            resubmitNote:
+                item['plantNote']?.toString() ??
+                item['resubmitNote']?.toString(),
             resubmitCount: item['resubmitCount'] is int
                 ? item['resubmitCount'] as int
                 : int.tryParse('${item['resubmitCount']}') ?? 0,
           );
         }),
       );
+
+      if (carrierBidsList.isEmpty && detailData.isNotEmpty) {
+        final rootMap = detailData['data'] is Map
+            ? Map<String, dynamic>.from(detailData['data'])
+            : detailData;
+        final rawItem = rootMap['delivery'] is Map
+            ? Map<String, dynamic>.from(rootMap['delivery'])
+            : rootMap['request'] is Map
+            ? Map<String, dynamic>.from(rootMap['request'])
+            : rootMap;
+        final carriers =
+            rawItem['invitedCarriers'] ??
+            rawItem['carriers'] ??
+            rawItem['carrierIds'];
+        if (carriers is List && carriers.isNotEmpty) {
+          carrierBidsList.assignAll(
+            carriers.whereType<Map>().map((c) {
+              final carrierMap = Map<String, dynamic>.from(c);
+              final name = _text(
+                carrierMap['companyName'] ??
+                    carrierMap['name'] ??
+                    carrierMap['carrierName'],
+              );
+              return CarrierBidModel(
+                id: _text(carrierMap['_id'] ?? carrierMap['id']),
+                carrierName: name.isNotEmpty ? name : 'Carrier',
+                rating: 0,
+                bidAmount: 'Pending',
+                isBestRate: false,
+                deliveryDays: '',
+                status: 'Pending',
+                isAwarded: false,
+                submittedDate: 'Pending',
+                carrierNotes: '',
+              );
+            }),
+          );
+        }
+      }
 
       if (detailData.isNotEmpty) {
         final rootMap = detailData['data'] is Map
@@ -418,8 +654,8 @@ class FreightLoadsController extends GetxController {
         final rawItem = rootMap['delivery'] is Map
             ? Map<String, dynamic>.from(rootMap['delivery'])
             : rootMap['request'] is Map
-                ? Map<String, dynamic>.from(rootMap['request'])
-                : rootMap;
+            ? Map<String, dynamic>.from(rootMap['request'])
+            : rootMap;
 
         if (rawItem.isNotEmpty) {
           final form = _map(rawItem['formDetails']);
@@ -434,88 +670,118 @@ class FreightLoadsController extends GetxController {
 
           final descVal = _text(
             form['loadDescription'] ??
-            form['description'] ??
-            info['description'] ??
-            rawItem['description'] ??
-            rawItem['itemDescription'],
+                form['description'] ??
+                info['description'] ??
+                rawItem['description'] ??
+                rawItem['itemDescription'],
           );
 
-          final rawWeight = form['loadWeight'] ??
+          final rawWeight =
+              form['loadWeight'] ??
               loadSize['weight'] ??
               rawItem['weight'] ??
               delType['totalWeight'];
-          final weightVal = rawWeight == null ? '-' : '${_number(rawWeight)} lbs';
+          final weightVal = rawWeight == null
+              ? '-'
+              : '${_number(rawWeight)} lbs';
 
           final dimVal = _formatDimensions(
-            form['dimensions'] ?? loadSize['dimensions'] ?? rawItem['dimensions'],
+            form['dimensions'] ??
+                loadSize['dimensions'] ??
+                rawItem['dimensions'],
           );
 
-          final distVal = _text(form['distance'] ?? route['distance'] ?? rawItem['distance']);
+          final distVal = _text(
+            form['distance'] ?? route['distance'] ?? rawItem['distance'],
+          );
 
           final matVal = _formatListOrString(
             form['materialType'] ??
-            info['materialCategory'] ??
-            rawItem['materialType'] ??
-            rawItem['material'],
+                info['materialCategory'] ??
+                rawItem['materialType'] ??
+                rawItem['material'],
           );
 
           final eqVal = _formatListOrString(
             form['loadingEquipment'] ??
-            rawItem['equipmentRequirement'] ??
-            rawItem['equipment'] ??
-            rawItem['loadingEquipment'],
+                rawItem['equipmentRequirement'] ??
+                rawItem['equipment'] ??
+                rawItem['loadingEquipment'],
           );
 
           final pickupLoc = _text(
             form['pickupLocation'] ??
-            sched['pickupAddress'] ??
-            rawItem['pickupLocation'] ??
-            route['from'] ??
-            route['pickupLocation'],
+                sched['pickupAddress'] ??
+                rawItem['pickupLocation'] ??
+                route['from'] ??
+                route['pickupLocation'],
           );
 
           final deliveryLoc = _text(
             form['deliveryLocation'] ??
-            sched['dropoffAddress'] ??
-            rawItem['deliveryLocation'] ??
-            rawItem['siteLocation'] ??
-            route['to'] ??
-            route['deliveryLocation'],
+                sched['dropoffAddress'] ??
+                rawItem['deliveryLocation'] ??
+                rawItem['siteLocation'] ??
+                route['to'] ??
+                route['deliveryLocation'],
           );
 
-          final pDate = form['pickupDate'] ?? sched['pickupDate'] ?? info['pickupDate'] ?? rawItem['pickupDate'];
+          final pDate =
+              form['pickupDate'] ??
+              sched['pickupDate'] ??
+              info['pickupDate'] ??
+              rawItem['pickupDate'];
           final pTime = form['pickupTime'] ?? rawItem['pickupTime'];
           final pickupDateStr = _formatDateTimeStr(pDate, pTime);
 
-          final dDate = form['deliveryDate'] ?? sched['deliveryDate'] ?? rawItem['deliveryDate'];
+          final dDate =
+              form['deliveryDate'] ??
+              sched['deliveryDate'] ??
+              rawItem['deliveryDate'];
           final dTime = form['deliveryTime'] ?? rawItem['deliveryTime'];
           final deliveryDateStr = _formatDateTimeStr(dDate, dTime);
 
           final pocNameStr = _text(
             form['receivingPoc'] ??
-            pocDetails['receivingPoc'] ??
-            poc['name'] ??
-            rawItem['pocName'] ??
-            rawItem['receivingPocName'],
+                pocDetails['receivingPoc'] ??
+                poc['name'] ??
+                rawItem['pocName'] ??
+                rawItem['receivingPocName'],
           );
           final pocPhoneStr = _text(
             form['pickupContactPhone'] ??
-            pocDetails['pickupContactPhone'] ??
-            poc['phone'] ??
-            rawItem['pocPhone'] ??
-            rawItem['receivingPocPhone'],
+                pocDetails['pickupContactPhone'] ??
+                poc['phone'] ??
+                rawItem['pocPhone'] ??
+                rawItem['receivingPocPhone'],
           );
 
-          final specReq = _text(form['specialRequirements'] ?? rawItem['specialRequirements'] ?? rawItem['requirements']);
-          final addNotes = _text(form['additionalNotes'] ?? rawItem['additionalNotes'] ?? rawItem['notes']);
+          final specReq = _text(
+            form['specialRequirements'] ??
+                rawItem['specialRequirements'] ??
+                rawItem['requirements'],
+          );
+          final addNotes = _text(
+            form['additionalNotes'] ??
+                rawItem['additionalNotes'] ??
+                rawItem['notes'],
+          );
 
           detailLoadItem.value = FreightLoadItemModel(
             id: _text(rawItem['deliveryId'] ?? rawItem['_id'] ?? rawItem['id']),
             requestId: _text(
-              rawItem['deliveryNumber'] ?? rawItem['requestId'] ?? rawItem['_id'],
+              rawItem['deliveryNumber'] ??
+                  rawItem['requestId'] ??
+                  rawItem['_id'],
             ),
-            requestedDate: _date(rawItem['requestedAt'] ?? rawItem['createdAt']),
-            project: _text(rawItem['projectName'] ?? project['projectName'] ?? project['name']),
+            requestedDate: _date(
+              rawItem['requestedAt'] ?? rawItem['createdAt'],
+            ),
+            project: _text(
+              rawItem['projectName'] ??
+                  project['projectName'] ??
+                  project['name'],
+            ),
             description: descVal,
             routeFrom: pickupLoc,
             routeTo: deliveryLoc,
@@ -528,7 +794,8 @@ class FreightLoadsController extends GetxController {
                 : _money(rawItem['awardedBidAmount']),
             status: _status(rawItem['status']),
             loadWeight: weightVal,
-            packageCount: form['packageCount'] == null && loadSize['packageCount'] == null
+            packageCount:
+                form['packageCount'] == null && loadSize['packageCount'] == null
                 ? ''
                 : '${form['packageCount'] ?? loadSize['packageCount']} packages',
             dimensions: dimVal,
@@ -618,13 +885,26 @@ class FreightLoadsController extends GetxController {
   }
 
   String _formatDateTimeStr(dynamic dateVal, dynamic timeVal) {
-    if (dateVal == null || dateVal.toString().isEmpty || dateVal.toString() == '-') return '-';
+    if (dateVal == null ||
+        dateVal.toString().isEmpty ||
+        dateVal.toString() == '-')
+      return '-';
     final date = DateTime.tryParse(dateVal.toString())?.toLocal();
     if (date == null) return dateVal.toString();
 
     final months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     final monthStr = months[date.month - 1];
     final formattedDate = '$monthStr ${date.day}, ${date.year}';
@@ -640,15 +920,17 @@ class FreightLoadsController extends GetxController {
     final strVal = value.toString().replaceAll(RegExp(r'[^\d.]'), '');
     final numVal = num.tryParse(strVal);
     if (numVal == null) return value.toString();
-    final formatted = numVal.toStringAsFixed(numVal % 1 == 0 ? 0 : 2).replaceAllMapped(
-      RegExp(r'\B(?=(\d{3})+(?!\d))'),
-      (_) => ',',
-    );
+    final formatted = numVal
+        .toStringAsFixed(numVal % 1 == 0 ? 0 : 2)
+        .replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
     return '\$$formatted';
   }
 
   String _formatSubmittedDate(dynamic dateVal) {
-    if (dateVal == null || dateVal.toString().isEmpty || dateVal.toString() == '-') return '';
+    if (dateVal == null ||
+        dateVal.toString().isEmpty ||
+        dateVal.toString() == '-')
+      return '';
     final dt = DateTime.tryParse(dateVal.toString())?.toLocal();
     if (dt == null) return dateVal.toString();
     final d = dt.day.toString().padLeft(2, '0');
@@ -722,12 +1004,18 @@ class FreightLoadsController extends GetxController {
     if (val == null) return '-';
     if (val is List) {
       if (val.isEmpty) return '-';
-      return val.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).join(', ');
+      return val
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .join(', ');
     }
     final str = val.toString().trim();
     if (str.isEmpty || str == '[]' || str == 'null') return '-';
     if (str.startsWith('[') && str.endsWith(']')) {
-      final clean = str.substring(1, str.length - 1).replaceAll('"', '').replaceAll("'", '');
+      final clean = str
+          .substring(1, str.length - 1)
+          .replaceAll('"', '')
+          .replaceAll("'", '');
       return clean.trim().isEmpty ? '-' : clean.trim();
     }
     return str;

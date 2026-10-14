@@ -95,25 +95,27 @@ class DashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
           ),
           const Spacer(),
           // Search box
-          Container(
-            width: 280,
-            height: 40,
-            decoration: BoxDecoration(
-              color: AppColors.inputBackground,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.inputBorder),
-            ),
-            child: const TextField(
-              decoration: InputDecoration(
-                hintText: 'Search...',
-                hintStyle: TextStyle(fontSize: 13, color: AppColors.textHint),
-                prefixIcon: Icon(
-                  Icons.search,
-                  size: 18,
-                  color: AppColors.textSecondary,
+          Flexible(
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 280),
+              height: 40,
+              decoration: BoxDecoration(
+                color: AppColors.inputBackground,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppColors.inputBorder),
+              ),
+              child: const TextField(
+                decoration: InputDecoration(
+                  hintText: 'Search...',
+                  hintStyle: TextStyle(fontSize: 13, color: AppColors.textHint),
+                  prefixIcon: Icon(
+                    Icons.search,
+                    size: 18,
+                    color: AppColors.textSecondary,
+                  ),
+                  border: InputBorder.none,
+                  contentPadding: EdgeInsets.symmetric(vertical: 8),
                 ),
-                border: InputBorder.none,
-                contentPadding: EdgeInsets.symmetric(vertical: 8),
               ),
             ),
           ),
@@ -242,8 +244,13 @@ class DashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
                 }
                 if (Get.isRegistered<SharedPrefService>()) {
                   await Get.find<SharedPrefService>().clearSession();
+                  await Get.find<SharedPrefService>().clearDashboardCache();
                 }
-                Get.offAllNamed(AppRoutes.login);
+                Get.offAllNamed(AppRoutes.login, arguments: {'manualLogout': true});
+              } else if (value == 'profile') {
+                Get.toNamed(AppRoutes.profile);
+              } else if (value == 'settings') {
+                Get.toNamed(AppRoutes.settings);
               }
             },
             itemBuilder: (context) => [

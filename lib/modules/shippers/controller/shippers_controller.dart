@@ -20,9 +20,75 @@ class ShippersController extends GetxController {
       <VendorContactRoleModel>[].obs;
   final RxList<VendorOrderHistoryModel> orderHistory =
       <VendorOrderHistoryModel>[].obs;
+  final RxInt orderHistoryPage = 1.obs;
+  final RxInt orderHistoryRowsPerPage = 5.obs;
   final RxList<ComplianceCertificateModel> certificates =
       <ComplianceCertificateModel>[].obs;
   final RxBool isComplianceExpanded = true.obs;
+  final RxString docSearchQuery = ''.obs;
+  final RxString docSortBy = 'Docs Type'.obs;
+
+  List<ComplianceCertificateModel> get filteredCertificates {
+    var list = certificates.toList();
+    final query = docSearchQuery.value.trim().toLowerCase();
+    if (query.isNotEmpty) {
+      list = list.where((c) {
+        return c.name.toLowerCase().contains(query) ||
+            c.type.toLowerCase().contains(query) ||
+            c.size.toLowerCase().contains(query) ||
+            c.expiryDate.toLowerCase().contains(query);
+      }).toList();
+    }
+    switch (docSortBy.value) {
+      case 'Name':
+        list.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+        break;
+      case 'Size':
+        list.sort((a, b) => a.size.toLowerCase().compareTo(b.size.toLowerCase()));
+        break;
+      case 'Docs Type':
+      default:
+        list.sort((a, b) => a.type.toLowerCase().compareTo(b.type.toLowerCase()));
+        break;
+    }
+    return list;
+  }
+
+  int get orderHistoryTotalPages {
+    if (orderHistory.isEmpty) return 1;
+    return ((orderHistory.length - 1) ~/ orderHistoryRowsPerPage.value) + 1;
+  }
+
+  List<VendorOrderHistoryModel> get paginatedOrderHistory {
+    final start = (orderHistoryPage.value - 1) * orderHistoryRowsPerPage.value;
+    if (start >= orderHistory.length) return [];
+    final end =
+        (start + orderHistoryRowsPerPage.value).clamp(0, orderHistory.length);
+    return orderHistory.sublist(start, end);
+  }
+
+  void setOrderHistoryRowsPerPage(int count) {
+    orderHistoryRowsPerPage.value = count;
+    orderHistoryPage.value = 1;
+  }
+
+  void setOrderHistoryPage(int page) {
+    if (page >= 1 && page <= orderHistoryTotalPages) {
+      orderHistoryPage.value = page;
+    }
+  }
+
+  void nextOrderHistoryPage() {
+    if (orderHistoryPage.value < orderHistoryTotalPages) {
+      orderHistoryPage.value++;
+    }
+  }
+
+  void prevOrderHistoryPage() {
+    if (orderHistoryPage.value > 1) {
+      orderHistoryPage.value--;
+    }
+  }
 
   @override
   void onInit() {
@@ -122,7 +188,7 @@ class ShippersController extends GetxController {
       final data = response['vendor'] is Map
           ? Map<String, dynamic>.from(response['vendor'])
           : response;
-      final stats = _map(data['stats']);
+      final stats = _map(response['stats'] ?? data['stats']);
       vendorDetails.value = VendorDetailsModel(
         vendorCode: (data['vendorCode'] ?? shipper.vendorCode).toString(),
         rating: _double(data['rating'] ?? stats['rating']),
@@ -152,7 +218,7 @@ class ShippersController extends GetxController {
                 .toString(),
         notes: (data['notes'] ?? data['note'] ?? data['description'] ?? '').toString(),
       );
-      _mapVendorCollections(data, shipper);
+      _mapVendorCollections(data, shipper, rootResponse: response);
     } catch (error) {
       CommonSnackbar.showError(
         title: 'Unable to load shipper details',
@@ -161,43 +227,86 @@ class ShippersController extends GetxController {
     }
   }
 
-  void _mapVendorCollections(Map<String, dynamic> data, ShipperModel shipper) {
+  void _mapVendorCollections(
+    Map<String, dynamic> data,
+    ShipperModel shipper, {
+    Map<String, dynamic>? rootResponse,
+  }) {
     // 1. Order History
-    final history = data['orderHistory'] ?? data['orders'] ?? data['purchaseHistory'];
+    final history = rootResponse?['orderHistory'] ??
+        rootResponse?['orders'] ??
+        rootResponse?['purchaseHistory'] ??
+        data['orderHistory'] ??
+        data['orders'] ??
+        data['purchaseHistory'];
     orderHistory.assignAll(
       history is List
           ? history.whereType<Map>().map(
-              (item) => VendorOrderHistoryModel(
-                orderId: (item['orderId'] ??
-                        item['orderCode'] ??
-                        item['code'] ??
-                        item['_id'] ??
-                        '')
-                    .toString(),
-                project: (item['project'] ??
-                        item['projectName'] ??
-                        item['projectTitle'] ??
-                        item['material'] ??
-                        item['materialType'] ??
-                        '-')
-                    .toString(),
-                material: (item['material'] ??
-                        item['materialType'] ??
-                        item['project'] ??
-                        '-')
-                    .toString(),
-                quantity: (item['quantity'] ?? item['packageCount'] ?? '-').toString(),
-                orderValue:
-                    (item['orderValue'] ?? item['amount'] ?? item['total'] ?? '-')
-                        .toString(),
-                status: _title(item['status'] ?? 'Pending'),
-              ),
+              (item) {
+                final rawValue = item['quoteValue'] ??
+                    item['orderValue'] ??
+                    item['amount'] ??
+                    item['total'] ??
+                    item['value'];
+                String formattedValue = '-';
+                if (rawValue != null) {
+                  if (rawValue is num) {
+                    formattedValue = '\$${rawValue.toStringAsFixed(0).replaceAllMapped(
+                      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+                      (Match m) => '${m[1]},',
+                    )}';
+                  } else {
+                    final str = rawValue.toString().trim();
+                    if (str.startsWith(r'$')) {
+                      formattedValue = str;
+                    } else if (double.tryParse(str.replaceAll(RegExp(r'[^0-9.]'), '')) != null) {
+                      final val = double.parse(str.replaceAll(RegExp(r'[^0-9.]'), ''));
+                      formattedValue = '\$${val.toStringAsFixed(0).replaceAllMapped(
+                        RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+                        (Match m) => '${m[1]},',
+                      )}';
+                    } else {
+                      formattedValue = str.isNotEmpty ? str : '-';
+                    }
+                  }
+                }
+
+                return VendorOrderHistoryModel(
+                  orderId: (item['jobId'] ??
+                          item['orderId'] ??
+                          item['orderCode'] ??
+                          item['code'] ??
+                          item['_id'] ??
+                          '-')
+                      .toString(),
+                  project: (item['projectName'] ??
+                          item['project'] ??
+                          item['projectTitle'] ??
+                          item['material'] ??
+                          item['materialType'] ??
+                          '-')
+                      .toString(),
+                  material: (item['material'] ??
+                          item['materialType'] ??
+                          item['projectName'] ??
+                          item['project'] ??
+                          '-')
+                      .toString(),
+                  quantity: (item['quantity'] ?? item['packageCount'] ?? '-').toString(),
+                  orderValue: formattedValue,
+                  status: _title(item['status'] ?? 'Pending'),
+                );
+              },
             )
           : <VendorOrderHistoryModel>[],
     );
+    orderHistoryPage.value = 1;
 
     // 2. Vendor Contact Roles
-    final rolesList = data['contactRoles'] ?? data['contacts'];
+    final rolesList = rootResponse?['contactRoles'] ??
+        rootResponse?['contacts'] ??
+        data['contactRoles'] ??
+        data['contacts'];
     if (rolesList is List && rolesList.isNotEmpty) {
       contactRoles.assignAll(
         rolesList.whereType<Map>().map(
@@ -243,7 +352,11 @@ class ShippersController extends GetxController {
     }
 
     // 3. Compliance Documents
-    final docsList = data['complianceDocuments'] ??
+    final docsList = rootResponse?['complianceDocuments'] ??
+        rootResponse?['compliance'] ??
+        rootResponse?['certificates'] ??
+        rootResponse?['documents'] ??
+        data['complianceDocuments'] ??
         data['compliance'] ??
         data['certificates'] ??
         data['documents'];
@@ -271,6 +384,8 @@ class ShippersController extends GetxController {
     } else {
       certificates.clear();
     }
+    docSearchQuery.value = '';
+    docSortBy.value = 'Docs Type';
   }
 
   void openAddShipper() => Get.toNamed(AppRoutes.addShipper);

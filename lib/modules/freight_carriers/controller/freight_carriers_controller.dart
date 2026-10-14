@@ -8,6 +8,7 @@ class FreightCarriersController extends GetxController {
   FreightCarriersController({required this.repository});
 
   final RxBool isLoading = false.obs;
+  final RxBool isTableLoading = false.obs;
   final RxString searchQuery = ''.obs;
   final RxString statusFilter = ''.obs;
   final RxList<FreightCarrierMasterModel> carriers =
@@ -23,8 +24,8 @@ class FreightCarriersController extends GetxController {
   void onInit() {
     super.onInit();
     _searchWorker = debounce<String>(searchQuery, (_) {
-      loadCarriers();
-    }, time: const Duration(milliseconds: 450));
+      loadCarriers(isSearchOrFilter: true);
+    }, time: const Duration(milliseconds: 500));
     loadCarriers();
   }
 
@@ -34,8 +35,12 @@ class FreightCarriersController extends GetxController {
     super.onClose();
   }
 
-  Future<void> loadCarriers() async {
-    isLoading.value = true;
+  Future<void> loadCarriers({bool isSearchOrFilter = false}) async {
+    if (isSearchOrFilter || carriers.isNotEmpty) {
+      isTableLoading.value = true;
+    } else {
+      isLoading.value = true;
+    }
     try {
       final data = await repository.list(
         status: statusFilter.value.isEmpty
@@ -56,6 +61,7 @@ class FreightCarriersController extends GetxController {
       CommonSnackbar.showError(title: 'Unable to load freight carriers', message: error.toString());
     } finally {
       isLoading.value = false;
+      isTableLoading.value = false;
     }
   }
 
@@ -106,7 +112,7 @@ class FreightCarriersController extends GetxController {
 
   void setStatusFilter(String value) {
     statusFilter.value = value;
-    loadCarriers();
+    loadCarriers(isSearchOrFilter: true);
   }
 
   void _applyFilter() {

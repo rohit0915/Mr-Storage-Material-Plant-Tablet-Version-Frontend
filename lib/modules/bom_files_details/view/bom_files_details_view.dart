@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../../app/routes/app_routes.dart';
 import '../../../app/utils/app_colors.dart';
 import '../../../app/widgets/common_pagination.dart';
 import '../../home/widgets/app_drawer.dart';
@@ -30,8 +29,20 @@ class BomFilesDetailsView extends GetView<BomFilesDetailsController> {
                 if (controller.isLoading.value) {
                   return const BomDetailsShimmer();
                 }
-                if (controller.errorMessage.value.isNotEmpty || controller.bomItems.isEmpty) {
+
+                final isConsolidatedMode =
+                    Get.parameters['mode'] == 'consolidated';
+                final hasSummaryOrItems =
+                    controller.summary.value != null ||
+                    controller.bomItems.isNotEmpty;
+
+                if (isConsolidatedMode && !hasSummaryOrItems) {
                   return _buildConsolidatedNotGeneratedCard();
+                }
+
+                if (controller.errorMessage.value.isNotEmpty &&
+                    !hasSummaryOrItems) {
+                  return _buildErrorStateCard();
                 }
 
                 return SingleChildScrollView(
@@ -93,9 +104,12 @@ class BomFilesDetailsView extends GetView<BomFilesDetailsController> {
           const Spacer(),
 
           Obx(() {
-            final hasBomData = controller.bomItems.isNotEmpty &&
+            final hasBomData =
+                (controller.bomItems.isNotEmpty ||
+                    controller.summary.value != null) &&
                 controller.errorMessage.value.isEmpty;
-            final isConfirmed = (controller.isConfirmed.value ||
+            final isConfirmed =
+                (controller.isConfirmed.value ||
                     Get.parameters['mode'] == 'consolidated') &&
                 hasBomData;
             final unpriced =
@@ -183,9 +197,7 @@ class BomFilesDetailsView extends GetView<BomFilesDetailsController> {
                   : controller.confirmBom,
               icon: const Icon(Icons.check_circle_outline, size: 16),
               label: Text(
-                controller.isConfirming.value
-                    ? 'Confirming...'
-                    : 'Confirm BOM',
+                controller.isConfirming.value ? 'Confirming...' : 'Confirm BOM',
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF16A34A),
@@ -210,83 +222,70 @@ class BomFilesDetailsView extends GetView<BomFilesDetailsController> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20.0),
       child: Container(
-        padding: const EdgeInsets.all(20.0),
+        padding: const EdgeInsets.all(24.0),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: AppColors.inputBorder),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.02),
+              blurRadius: 10,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Project Title Header Box
             Obx(
-              () => Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 16,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  'Project: ${controller.projectName.value}${controller.buildingName.value.isEmpty ? '' : ' | ${controller.buildingName.value}'}',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
+              () {
+                final rawId = controller.bomId.value;
+                final formattedBomId = rawId.length > 6
+                    ? '#BOM-${rawId.substring(rawId.length - 6).toUpperCase()}'
+                    : (rawId.isNotEmpty ? '#BOM-${rawId.toUpperCase()}' : 'N/A');
+                final bName = controller.buildingName.value.trim();
+                final subtitle = (bName.isNotEmpty &&
+                        !bName.endsWith('N/A') &&
+                        !bName.endsWith('null'))
+                    ? bName
+                    : 'BOM ID: $formattedBomId';
+                return Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 18,
                   ),
-                ),
-              ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    'Project: ${controller.projectName.value} | $subtitle',
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF334155),
+                    ),
+                  ),
+                );
+              },
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
 
-            // Statistics Row
-            Obx(
-              () => Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                child: Wrap(
-                  spacing: 24,
-                  runSpacing: 10,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      'Total Parts: ${controller.summary.value?.totalItems ?? 0}',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      'Total Weight (lbs): ${controller.summary.value?.totalWeight ?? '0 lbs'}',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      'Priced Items: ${controller.pricedItems.value}',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      'Total Price: ${controller.totalCost.value}',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            // Middle Section: Summary Cards
+            Row(
+              children: [
+                Expanded(child: _buildBOMSummaryBox()),
+                const SizedBox(width: 24),
+                Expanded(child: _buildPricingSummaryBox()),
+              ],
+            ).paddingOnly(bottom: 24),
 
-            const SizedBox(height: 16),
+            // BOM Line Items Header
+            _buildBomLineItemsHeader().paddingOnly(bottom: 24),
 
             // BOM Data Table
             _buildBomDataTable(),
@@ -323,225 +322,674 @@ class BomFilesDetailsView extends GetView<BomFilesDetailsController> {
     );
   }
 
-  Widget _buildSummaryRow(String label, String value, {bool isBold = false}) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-        ),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: isBold ? FontWeight.bold : FontWeight.w600,
-            color: AppColors.textPrimary,
+  Widget _buildBOMSummaryBox() {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'BOM Summary',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 16,
+              color: Color(0xFF334155),
+            ),
           ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildHeaderGridCell(String label, String val) {
-    return Row(
-      children: [
-        SizedBox(
-          width: 50,
-          child: Text(
-            label,
-            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
-          ),
-        ),
-        Text(
-          val,
-          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildBomTabs() {
-    const labels = [
-      'All Items',
-      'Unpriced Items',
-      'BOM Priced',
-      'Frame Items',
-      'Matched Items',
-    ];
-    return Obx(
-      () => Container(
-        width: double.infinity,
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: AppColors.divider)),
-        ),
-        child: Wrap(
-          spacing: 28,
-          children: List.generate(labels.length, (index) {
-            final selected = controller.selectedTabIndex.value == index;
-            return InkWell(
-              onTap: () => controller.selectTab(index),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 14,
+          const SizedBox(height: 24),
+          Obx(() {
+            final total = controller.summary.value?.totalItems ?? 0;
+            final missing =
+                controller.missingSummary.value?.missingItemQty ?? 0;
+            final priced = total - missing;
+            return Column(
+              children: [
+                _buildSummaryRow('Total Items', '$total'),
+                const SizedBox(height: 16),
+                _buildSummaryRow(
+                  'Total Weight',
+                  controller.summary.value?.totalWeight ?? '0 lbs',
                 ),
-                decoration: BoxDecoration(
+                const SizedBox(height: 16),
+                _buildSummaryRow('Priced Items', '$priced'),
+              ],
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPricingSummaryBox() {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Pricing Summary',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 16,
+              color: Color(0xFF334155),
+            ),
+          ),
+          const SizedBox(height: 24),
+          Obx(() {
+            final totalCost = controller.summary.value?.totalCost ?? '\$0.00';
+            final unpricedQty =
+                controller.missingSummary.value?.missingItemQty ?? 0;
+            return Column(
+              children: [
+                _buildSummaryRow('Total Cost', totalCost),
+                const SizedBox(height: 16),
+                _buildSummaryRow('Unpriced Items QTY', '$unpricedQty'),
+                const SizedBox(height: 16),
+                const SizedBox(height: 19), // Match height of 3 rows
+              ],
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBomLineItemsHeader() {
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: const Color(0xFF334155), width: 1.5),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Left Logo
+            Expanded(
+              flex: 3,
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
                   border: Border(
-                    bottom: BorderSide(
-                      color: selected
-                          ? const Color(0xFF1E56B9)
-                          : Colors.transparent,
-                      width: 2,
-                    ),
+                    right: BorderSide(color: Color(0xFF334155), width: 1.5),
                   ),
                 ),
-                child: Text(
-                  labels[index],
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: selected
-                        ? const Color(0xFF1E56B9)
-                        : AppColors.textSecondary,
+                child: Image.asset(
+                  'assets/images/logo.png',
+                  height: 48,
+                  errorBuilder: (context, error, stackTrace) => const Text(
+                    'STEEL BUILDING DEPOT',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 16,
+                      color: Color(0xFF1E3A8A),
+                    ),
+                    textAlign: TextAlign.center,
                   ),
                 ),
               ),
-            );
-          }),
+            ),
+            // Middle Details
+            Expanded(
+              flex: 5,
+              child: Column(
+                children: [
+                  // Title
+                  Container(
+                    height: 40,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(
+                          color: Color(0xFF334155),
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                    child: const Text(
+                      'BOM LINE ITEMS',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: Color(0xFF334155),
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ),
+                  // Customer row
+                  Expanded(
+                    child: Container(
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(
+                            color: Color(0xFF334155),
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            flex: 4,
+                            child: Container(
+                              alignment: Alignment.center,
+                              decoration: const BoxDecoration(
+                                border: Border(
+                                  right: BorderSide(
+                                    color: Color(0xFF334155),
+                                    width: 1.5,
+                                  ),
+                                ),
+                              ),
+                              child: const Text(
+                                'Customer:',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                  color: Color(0xFF334155),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 6,
+                            child: Container(
+                              alignment: Alignment.center,
+                              child: Obx(
+                                () => Text(
+                                  controller.customerName.value,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                    color: Color(0xFF334155),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  // Project row
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          flex: 4,
+                          child: Container(
+                            alignment: Alignment.center,
+                            decoration: const BoxDecoration(
+                              border: Border(
+                                right: BorderSide(
+                                  color: Color(0xFF334155),
+                                  width: 1.5,
+                                ),
+                              ),
+                            ),
+                            child: const Text(
+                              'Project Name:',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                                color: Color(0xFF334155),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 6,
+                          child: Container(
+                            alignment: Alignment.center,
+                            child: Obx(
+                              () => Text(
+                                controller.projectName.value,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                  color: Color(0xFF334155),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // Right Metadata
+            Expanded(
+              flex: 4,
+              child: Container(
+                decoration: const BoxDecoration(
+                  border: Border(
+                    left: BorderSide(color: Color(0xFF334155), width: 1.5),
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    Container(
+                      height: 40,
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(
+                            color: Color(0xFF334155),
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            flex: 4,
+                            child: Container(
+                              alignment: Alignment.center,
+                              decoration: const BoxDecoration(
+                                border: Border(
+                                  right: BorderSide(
+                                    color: Color(0xFF334155),
+                                    width: 1.5,
+                                  ),
+                                ),
+                              ),
+                              child: const Text(
+                                'Date',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                  color: Color(0xFF334155),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 6,
+                            child: Container(
+                              alignment: Alignment.center,
+                              child: Obx(
+                                () => Text(
+                                  controller.date.value,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                    color: Color(0xFF334155),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            flex: 4,
+                            child: Container(
+                              alignment: Alignment.center,
+                              decoration: const BoxDecoration(
+                                border: Border(
+                                  right: BorderSide(
+                                    color: Color(0xFF334155),
+                                    width: 1.5,
+                                  ),
+                                ),
+                              ),
+                              child: const Text(
+                                'Job Id',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                  color: Color(0xFF334155),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 6,
+                            child: Container(
+                              alignment: Alignment.center,
+                              child: Obx(
+                                () => Text(
+                                  controller.jobId.value,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                    color: Color(0xFF334155),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildBomDataTable() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        const double minTableWidth = 1000.0;
-        final double tableWidth = constraints.maxWidth < minTableWidth
-            ? minTableWidth
-            : constraints.maxWidth;
-
-        return Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppColors.inputBorder),
+  Widget _buildSummaryRow(String label, String value) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 13,
+            color: Color(0xFF64748B),
+            fontWeight: FontWeight.w500,
           ),
-          clipBehavior: Clip.antiAlias,
-          child: SingleChildScrollView(
+        ),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            color: Color(0xFF334155),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBomDataTable() {
+    return Container(
+      decoration: const BoxDecoration(color: Colors.white),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Tabs
+          _buildTabBar(),
+          const SizedBox(height: 16),
+          SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
             child: SizedBox(
-              width: tableWidth,
+              width: 1200,
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // Table Header
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    color: const Color(0xFFF8FAFC),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 16,
+                    ),
+                    decoration: const BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(
+                          color: Color(0xFFF1F5F9),
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
                     child: Row(
                       children: [
-                        _buildTh('Sr.', flex: 1),
-                        _buildTh('Part ID', flex: 2),
-                        _buildTh('Category', flex: 3),
-                        _buildTh('Sub Category', flex: 2),
-                        _buildTh('Total Length (Meters)', flex: 3),
-                        _buildTh('Weight (kg)', flex: 2),
-                        _buildTh('Surface Area (sqm)', flex: 2),
-                        _buildTh('Total Price', flex: 2),
+                        _buildTh('QTY', flex: 1, sortable: true),
+                        _buildTh('MARK', flex: 1, sortable: true),
+                        _buildTh('DESCRIPTION', flex: 2),
+                        _buildTh('PART', flex: 2),
+                        _buildTh('COLOR', flex: 1),
+                        _buildTh('THICK', flex: 1),
+                        _buildTh('LENGTH', flex: 2, sortable: true),
+                        _buildTh('WEIGHT', flex: 2, sortable: true),
+                        _buildTh('AMOUNT', flex: 1, sortable: true),
                       ],
                     ),
                   ),
-                  const Divider(height: 1, color: AppColors.divider),
-                  // Rows
+                  // Rows grouped by category
                   Obx(() {
                     if (controller.bomItems.isEmpty) {
+                      final currentFilter = controller.selectedTabIndex.value <
+                              BomFilesDetailsController.filters.length
+                          ? BomFilesDetailsController.filters[controller.selectedTabIndex.value]
+                          : 'current';
                       return Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.symmetric(vertical: 54),
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 24,
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 48),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: const Color(0xFFE2E8F0),
+                            width: 1,
+                          ),
+                        ),
                         child: Column(
-                          children: const [
-                            Icon(
-                              Icons.inbox_outlined,
-                              size: 42,
-                              color: AppColors.textHint,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFF8FAFC),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.inbox_outlined,
+                                size: 36,
+                                color: Color(0xFF94A3B8),
+                              ),
                             ),
-                            SizedBox(height: 12),
-                            Text(
+                            const SizedBox(height: 14),
+                            const Text(
                               'No BOM items found',
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
+                                fontSize: 15,
                                 color: AppColors.textPrimary,
                               ),
                             ),
-                            SizedBox(height: 4),
+                            const SizedBox(height: 6),
                             Text(
-                              'There are no line items in this BOM file.',
-                              style: TextStyle(color: AppColors.textSecondary),
+                              'There are no line items matching the "$currentFilter" filter.',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: AppColors.textSecondary,
+                              ),
                             ),
                           ],
                         ),
                       );
                     }
+
+                    // Group items by category
+                    final groupedItems = <String, List<dynamic>>{};
+                    for (var item in controller.bomItems) {
+                      final category = item.category.isNotEmpty
+                          ? item.category
+                          : 'OTHER';
+                      if (!groupedItems.containsKey(category)) {
+                        groupedItems[category] = [];
+                      }
+                      groupedItems[category]!.add(item);
+                    }
+
                     return Column(
-                      children: List.generate(controller.bomItems.length, (index) {
-                        final item = controller.bomItems[index];
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: groupedItems.entries.map((entry) {
+                        final categoryName = entry.key;
+                        final items = entry.value;
                         return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Padding(
+                            // Category Header
+                            Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
-                                vertical: 10,
+                                vertical: 12,
                               ),
-                              child: Row(
-                                children: [
-                                  _buildTd('${index + 1}', flex: 1, isBold: true),
-                                  _buildTd(item.part, flex: 2),
-                                  _buildTd(item.category, flex: 3, color: AppColors.textSecondary),
-                                  _buildTd(item.description, flex: 2, color: AppColors.textSecondary),
-                                  _buildTd(item.length, flex: 3, color: AppColors.textSecondary),
-                                  _buildTd(item.weight, flex: 2, color: AppColors.textSecondary),
-                                  _buildTd('-', flex: 2, color: AppColors.textSecondary),
-                                  if (item.isMissing)
-                                    Expanded(
-                                      flex: 2,
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                                        child: const Text(
-                                          'Missing',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
-                                            color: Color(0xFFEF4444),
-                                          ),
-                                        ),
-                                      ),
-                                    )
-                                  else
-                                    _buildTd(item.amount, flex: 2, color: AppColors.textPrimary),
-                                ],
+                              color: Colors.white,
+                              child: Text(
+                                '${categoryName.toUpperCase()} (${items.length})',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                  color: Color(
+                                    0xFF2563EB,
+                                  ), // Blue color like in screenshot
+                                  letterSpacing: 0.5,
+                                ),
                               ),
                             ),
-                            const Divider(height: 1, color: AppColors.divider),
+                            // Category Items
+                            ...items.map((item) {
+                              return Column(
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 14,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        _buildTd('${item.qty}', flex: 1),
+                                        _buildTd(item.mark, flex: 1),
+                                        _buildTd(
+                                          item.description,
+                                          flex: 2,
+                                          color: const Color(0xFF64748B),
+                                        ),
+                                        _buildTd(
+                                          item.part,
+                                          flex: 2,
+                                          isBold: true,
+                                          color: const Color(0xFF334155),
+                                        ),
+                                        _buildTd(
+                                          item.color.isEmpty
+                                              ? '--'
+                                              : item.color,
+                                          flex: 1,
+                                        ),
+                                        _buildTd(
+                                          item.thick.isEmpty
+                                              ? '--'
+                                              : item.thick,
+                                          flex: 1,
+                                        ),
+                                        _buildTd(item.length, flex: 2),
+                                        _buildTd(
+                                          item.weight,
+                                          flex: 2,
+                                          color: const Color(0xFF2563EB),
+                                        ),
+                                        _buildTd(
+                                          item.amount,
+                                          flex: 1,
+                                          isBold: true,
+                                          color: const Color(0xFF334155),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const Divider(
+                                    height: 1,
+                                    color: Color(0xFFF1F5F9),
+                                  ),
+                                ],
+                              );
+                            }),
                           ],
                         );
-                      }),
+                      }).toList(),
                     );
                   }),
                 ],
               ),
             ),
           ),
-        );
-      },
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTabBar() {
+    final tabs = [
+      'All Items',
+      'Unpriced Items',
+      'Bom Priced',
+      'Frame Items',
+      'Matched Items',
+    ];
+    return Container(
+      decoration: const BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1.5),
+        ),
+      ),
+      child: Row(
+        children: List.generate(tabs.length, (index) {
+          return Obx(() {
+            final isSelected = controller.selectedTabIndex.value == index;
+            return InkWell(
+              onTap: () => controller.selectTab(index),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: isSelected
+                          ? const Color(0xFF2563EB)
+                          : Colors.transparent,
+                      width: 2,
+                    ),
+                  ),
+                ),
+                child: Text(
+                  tabs[index],
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                    color: isSelected
+                        ? const Color(0xFF2563EB)
+                        : const Color(0xFF64748B),
+                  ),
+                ),
+              ),
+            );
+          });
+        }),
+      ),
     );
   }
 
   Widget _buildTh(String title, {int flex = 1, bool sortable = false}) {
     return Expanded(
       flex: flex,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4.0),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6.0),
+        decoration: const BoxDecoration(
+          border: Border(
+            right: BorderSide(color: Color(0xFFE2E8F0), width: 1),
+          ),
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -549,9 +997,9 @@ class BomFilesDetailsView extends GetView<BomFilesDetailsController> {
               child: Text(
                 title,
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: Color(0xFF64748B),
                 ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -606,21 +1054,113 @@ class BomFilesDetailsView extends GetView<BomFilesDetailsController> {
     );
   }
 
+  Widget _buildErrorStateCard() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 32.0),
+        child: Container(
+          width: 500,
+          padding: const EdgeInsets.all(32.0),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.inputBorder),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFEF2F2),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.error_outline_rounded,
+                  size: 40,
+                  color: Color(0xFFEF4444),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Unable to Load BOM Details',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Obx(
+                () => Text(
+                  controller.errorMessage.value,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                    height: 1.4,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: 24),
+              ElevatedButton.icon(
+                onPressed: () => controller.loadBomData(),
+                icon: const Icon(Icons.refresh, size: 16, color: Colors.white),
+                label: const Text(
+                  'Retry',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF2563EB),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildTd(
     String text, {
     int flex = 1,
     bool isBold = false,
-    Color color = AppColors.textPrimary,
+    Color color = const Color(0xFF64748B),
   }) {
     return Expanded(
       flex: flex,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4.0),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6.0),
+        decoration: const BoxDecoration(
+          border: Border(
+            right: BorderSide(color: Color(0xFFE2E8F0), width: 1),
+          ),
+        ),
         child: Text(
           text,
           style: TextStyle(
-            fontSize: 12,
-            fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+            fontSize: 13,
+            fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
             color: color,
           ),
           overflow: TextOverflow.ellipsis,

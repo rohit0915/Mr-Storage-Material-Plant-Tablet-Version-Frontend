@@ -11,6 +11,7 @@ class AllDeliveriesController extends GetxController {
   AllDeliveriesController({required this.repository});
 
   final isLoading = true.obs;
+  final isTableLoading = false.obs;
   final errorMessage = ''.obs;
   final searchQuery = ''.obs;
   final selectedStatus = 'All Status'.obs;
@@ -73,9 +74,39 @@ class AllDeliveriesController extends GetxController {
   void onInit() {
     super.onInit();
     loadData();
-    workers.add(debounce(searchQuery, (_) { currentPage.value = 1; loadData(); }, time: const Duration(milliseconds: 350)));
-    workers.add(everAll([selectedStatus, dateFrom, dateTo, selectedCategory, selectedEquipment], (_) { currentPage.value = 1; loadData(); }));
-    workers.add(everAll([selectedProject, selectedCustomer, selectedVendor, selectedCarrier, selectedOwner], (_) { currentPage.value = 1; }));
+    workers.add(
+      debounce(
+        searchQuery,
+        (_) {
+          currentPage.value = 1;
+          loadData(isSearchOrFilter: true);
+        },
+        time: const Duration(milliseconds: 500),
+      ),
+    );
+    workers.add(
+      everAll(
+        [selectedStatus, dateFrom, dateTo, selectedCategory, selectedEquipment],
+        (_) {
+          currentPage.value = 1;
+          loadData(isSearchOrFilter: true);
+        },
+      ),
+    );
+    workers.add(
+      everAll(
+        [
+          selectedProject,
+          selectedCustomer,
+          selectedVendor,
+          selectedCarrier,
+          selectedOwner,
+        ],
+        (_) {
+          currentPage.value = 1;
+        },
+      ),
+    );
   }
 
   void toggleAdvancedFilters() {
@@ -107,11 +138,16 @@ class AllDeliveriesController extends GetxController {
     selectedEquipment.value = 'All Equipment';
     selectedOwner.value = 'All Internal Owner';
     currentPage.value = 1;
+    loadData(isSearchOrFilter: true);
   }
 
-  Future<void> loadData() async {
+  Future<void> loadData({bool isSearchOrFilter = false}) async {
     final version = ++requestVersion;
-    isLoading.value = true;
+    if (isSearchOrFilter || deliveries.isNotEmpty) {
+      isTableLoading.value = true;
+    } else {
+      isLoading.value = true;
+    }
     errorMessage.value = '';
     try {
       Future<Map<String, dynamic>> fetch(int page) => repository.allDeliveries(
@@ -190,7 +226,10 @@ class AllDeliveriesController extends GetxController {
       stats.clear();
       errorMessage.value = error.toString();
     } finally {
-      if (version == requestVersion) isLoading.value = false;
+      if (version == requestVersion) {
+        isLoading.value = false;
+        isTableLoading.value = false;
+      }
     }
   }
 

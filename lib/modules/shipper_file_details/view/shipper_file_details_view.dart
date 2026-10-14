@@ -94,7 +94,7 @@ class ShipperFileDetailsView extends GetView<ShipperFileDetailsController> {
   Widget _buildHeaderToolbar() {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isNarrow = constraints.maxWidth < 950;
+        final isMobilePhone = constraints.maxWidth < 500;
         final titleWidget = Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -116,14 +116,14 @@ class ShipperFileDetailsView extends GetView<ShipperFileDetailsController> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
               ),
             ),
-            const SizedBox(width: 16),
-            const Text(
+            const SizedBox(width: 12),
+            Text(
               'Shipper File Details',
               style: TextStyle(
-                fontSize: 22,
+                fontSize: constraints.maxWidth < 800 ? 19 : 22,
                 fontWeight: FontWeight.bold,
                 color: AppColors.textPrimary,
               ),
@@ -138,17 +138,14 @@ class ShipperFileDetailsView extends GetView<ShipperFileDetailsController> {
           final isCompared = statusLower == 'comparison_completed' ||
               isApproved ||
               statusLower == 'resubmit_requested';
-          return Wrap(
-            spacing: 12,
-            runSpacing: 10,
-            alignment: WrapAlignment.end,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          return Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
               OutlinedButton.icon(
                 onPressed: () => controller.downloadFile(),
                 icon: const Icon(
                   Icons.description_outlined,
-                  size: 16,
+                  size: 15,
                   color: AppColors.textPrimary,
                 ),
                 label: const Text(
@@ -166,17 +163,18 @@ class ShipperFileDetailsView extends GetView<ShipperFileDetailsController> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                 ),
               ),
 
               // Order Verification: ONLY shown if NOT approved yet
               if (!isApproved) ...[
+                const SizedBox(width: 8),
                 ElevatedButton.icon(
                   onPressed: () => controller.openOrderVerificationDialog(),
                   icon: const Icon(
                     Icons.balance,
-                    size: 16,
+                    size: 15,
                     color: Colors.white,
                   ),
                   label: const Text(
@@ -194,18 +192,19 @@ class ShipperFileDetailsView extends GetView<ShipperFileDetailsController> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 10),
+                        horizontal: 12, vertical: 9),
                   ),
                 ),
               ],
 
               // View Comparison Detail Button (Shown once compared or approved)
               if (isCompared || isApproved) ...[
+                const SizedBox(width: 8),
                 ElevatedButton.icon(
                   onPressed: () => controller.openComparisonResult(),
                   icon: const Icon(
                     Icons.visibility_outlined,
-                    size: 16,
+                    size: 15,
                     color: Colors.white,
                   ),
                   label: const Text(
@@ -223,13 +222,14 @@ class ShipperFileDetailsView extends GetView<ShipperFileDetailsController> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 10),
+                        horizontal: 12, vertical: 9),
                   ),
                 ),
               ],
 
               // Start Load Planning: ONLY shown when approved
               if (isApproved) ...[
+                const SizedBox(width: 8),
                 ElevatedButton(
                   onPressed: () => controller.startLoadPlanning(),
                   style: ElevatedButton.styleFrom(
@@ -239,7 +239,7 @@ class ShipperFileDetailsView extends GetView<ShipperFileDetailsController> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 10),
+                        horizontal: 14, vertical: 9),
                   ),
                   child: const Text(
                     'Start Load Planning',
@@ -255,13 +255,17 @@ class ShipperFileDetailsView extends GetView<ShipperFileDetailsController> {
           );
         });
 
-        if (isNarrow) {
+        if (isMobilePhone) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               titleWidget,
               const SizedBox(height: 12),
-              actionButtonsWidget,
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: actionButtonsWidget,
+              ),
             ],
           );
         }
@@ -271,7 +275,17 @@ class ShipperFileDetailsView extends GetView<ShipperFileDetailsController> {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             titleWidget,
-            Flexible(child: actionButtonsWidget),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  child: actionButtonsWidget,
+                ),
+              ),
+            ),
           ],
         );
       },

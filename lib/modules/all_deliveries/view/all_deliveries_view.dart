@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../app/utils/app_colors.dart';
 import '../../../app/widgets/app_back_button.dart';
+import '../../../app/widgets/app_shimmer.dart';
 import '../../../app/widgets/common_loader.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../home/widgets/app_drawer.dart';
@@ -46,7 +47,9 @@ class _AllDeliveriesViewState extends State<AllDeliveriesView> {
             const DashboardAppBar(),
             Expanded(
               child: Obx(() {
-                if (controller.isLoading.value) {
+                if (controller.isLoading.value &&
+                    controller.deliveries.isEmpty &&
+                    controller.stats.isEmpty) {
                   return const CommonLoader();
                 }
 
@@ -853,23 +856,28 @@ class _AllDeliveriesViewState extends State<AllDeliveriesView> {
 
   // Deliveries Table Card with Exact Design Colors & Periwinkle Header
   Widget _buildDeliveriesTableCard(BuildContext context) {
-    final items = controller.paginatedDeliveries;
+    return Obx(() {
+      if (controller.isTableLoading.value) {
+        return _buildTableShimmer();
+      }
 
-    if (items.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(40),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: const Center(
-          child: Text(
-            'No deliveries match the selected filters.',
-            style: TextStyle(color: Color(0xFF64748B)),
+      final items = controller.paginatedDeliveries;
+
+      if (items.isEmpty) {
+        return Container(
+          padding: const EdgeInsets.all(40),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
           ),
-        ),
-      );
-    }
+          child: const Center(
+            child: Text(
+              'No deliveries match the selected filters.',
+              style: TextStyle(color: Color(0xFF64748B)),
+            ),
+          ),
+        );
+      }
 
     return Container(
       decoration: BoxDecoration(
@@ -895,6 +903,10 @@ class _AllDeliveriesViewState extends State<AllDeliveriesView> {
             controller: _horizontalScrollController,
             scrollDirection: Axis.horizontal,
             child: DataTable(
+              border: TableBorder.all(
+                color: const Color(0xFFE2E8F0),
+                width: 1,
+              ),
               headingRowColor: WidgetStateProperty.all(
                 const Color(0xFFE0E7FF),
               ), // Exact soft periwinkle blue header tint from design!
@@ -1046,6 +1058,97 @@ class _AllDeliveriesViewState extends State<AllDeliveriesView> {
                 );
               }).toList(),
             ),
+          ),
+        ),
+      ),
+    );
+    });
+  }
+
+  Widget _buildTableShimmer() {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: AppShimmer(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Header bar
+              Container(
+                height: 52,
+                color: const Color(0xFFE0E7FF),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  children: const [
+                    ShimmerBox(width: 60, height: 16, borderRadius: 4),
+                    SizedBox(width: 32),
+                    ShimmerBox(width: 70, height: 16, borderRadius: 4),
+                    SizedBox(width: 32),
+                    ShimmerBox(width: 120, height: 16, borderRadius: 4),
+                    SizedBox(width: 32),
+                    ShimmerBox(width: 140, height: 16, borderRadius: 4),
+                    SizedBox(width: 32),
+                    ShimmerBox(width: 110, height: 16, borderRadius: 4),
+                    SizedBox(width: 32),
+                    ShimmerBox(width: 90, height: 16, borderRadius: 4),
+                  ],
+                ),
+              ),
+              // Shimmer rows
+              ...List.generate(6, (index) {
+                return Container(
+                  height: 75,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const ShimmerBox(width: 70, height: 18, borderRadius: 4),
+                      const SizedBox(width: 24),
+                      const ShimmerBox(width: 80, height: 26, borderRadius: 13),
+                      const SizedBox(width: 24),
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: const [
+                          ShimmerBox(width: 90, height: 14, borderRadius: 4),
+                          SizedBox(height: 6),
+                          ShimmerBox(width: 60, height: 12, borderRadius: 4),
+                        ],
+                      ),
+                      const SizedBox(width: 32),
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: const [
+                          ShimmerBox(width: 140, height: 14, borderRadius: 4),
+                          SizedBox(height: 6),
+                          ShimmerBox(width: 80, height: 12, borderRadius: 4),
+                        ],
+                      ),
+                      const SizedBox(width: 32),
+                      const ShimmerBox(width: 100, height: 14, borderRadius: 4),
+                      const SizedBox(width: 32),
+                      const ShimmerBox(width: 85, height: 14, borderRadius: 4),
+                    ],
+                  ),
+                );
+              }),
+            ],
           ),
         ),
       ),

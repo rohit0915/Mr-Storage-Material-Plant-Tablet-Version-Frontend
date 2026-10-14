@@ -15,6 +15,7 @@ class AwardedLoadsController extends GetxController {
   AwardedLoadsController({required this.repository});
 
   final RxBool isLoading = true.obs;
+  final RxBool isTableLoading = false.obs;
   final RxString errorMessage = ''.obs;
   final RxList<FreightLoadSummaryStatModel> summaryStats =
       <FreightLoadSummaryStatModel>[].obs;
@@ -35,18 +36,21 @@ class AwardedLoadsController extends GetxController {
     super.onInit();
     _searchWorker = debounce<String>(searchQuery, (_) {
       currentPage.value = 1;
-      loadData();
-    }, time: const Duration(milliseconds: 450));
+      loadData(isSearchOrFilter: true);
+    }, time: const Duration(milliseconds: 500));
 
     if (Get.isRegistered<PlantSocketService>()) {
-      _socketSubscription = Get.find<PlantSocketService>().listenFor({
-        'freight_bid_submitted',
-        'all_freight_bids_submitted',
-        'freight_bid_awarded',
-        'delivery_status_updated',
-      }, (_) {
-        loadData();
-      });
+      _socketSubscription = Get.find<PlantSocketService>().listenFor(
+        {
+          'freight_bid_submitted',
+          'all_freight_bids_submitted',
+          'freight_bid_awarded',
+          'delivery_status_updated',
+        },
+        (_) {
+          loadData(isSearchOrFilter: true);
+        },
+      );
     }
     loadData();
   }
@@ -58,8 +62,14 @@ class AwardedLoadsController extends GetxController {
     super.onClose();
   }
 
-  Future<void> loadData() async {
-    isLoading.value = true;
+  Future<void> loadData({bool isSearchOrFilter = false}) async {
+    if (isSearchOrFilter ||
+        awardedLoadsList.isNotEmpty ||
+        summaryStats.isNotEmpty) {
+      isTableLoading.value = true;
+    } else {
+      isLoading.value = true;
+    }
     errorMessage.value = '';
     try {
       final results = await Future.wait([
@@ -75,15 +85,16 @@ class AwardedLoadsController extends GetxController {
       final stats = results[0];
       _mapLoads(results[1]);
 
-      final totalAwardedCount = stats['totalAwarded'] ??
-          stats['total'] ??
-          totalResults.value;
-      final inTransitCount = stats['inTransit'] ??
+      final totalAwardedCount =
+          stats['totalAwarded'] ?? stats['total'] ?? totalResults.value;
+      final inTransitCount =
+          stats['inTransit'] ??
           awardedLoadsList.where((i) {
             final s = '${i.status} ${i.subStatus}'.toLowerCase();
             return s.contains('transit') || s.contains('loaded');
           }).length;
-      final deliveredCount = stats['delivered'] ??
+      final deliveredCount =
+          stats['delivered'] ??
           awardedLoadsList.where((i) {
             final s = '${i.status} ${i.subStatus}'.toLowerCase();
             return s.contains('delivered');
@@ -135,6 +146,7 @@ class AwardedLoadsController extends GetxController {
       awardedLoadsList.clear();
     } finally {
       isLoading.value = false;
+      isTableLoading.value = false;
     }
   }
 
@@ -154,16 +166,19 @@ class AwardedLoadsController extends GetxController {
         final item = Map<String, dynamic>.from(entry);
         final project = _map(item['project'] ?? item['lead'] ?? item['leadId']);
         final customer = _map(project['customerId'] ?? item['customer']);
-        final carrier = _map(item['carrier'] ??
-            item['awardedCarrier'] ??
-            _map(item['selectedCarrierBidId'])['carrierId'] ??
-            item['selectedCarrier']);
+        final carrier = _map(
+          item['carrier'] ??
+              item['awardedCarrier'] ??
+              _map(item['selectedCarrierBidId'])['carrierId'] ??
+              item['selectedCarrier'],
+        );
         final route = _map(item['route']);
         final loadSize = _map(item['loadSize']);
 
         final weightVal =
             item['loadWeight'] ?? item['weight'] ?? loadSize['weight'];
-        final pkgCountVal = item['packageCount'] ??
+        final pkgCountVal =
+            item['packageCount'] ??
             item['palletCount'] ??
             loadSize['packageCount'];
 
@@ -197,12 +212,14 @@ class AwardedLoadsController extends GetxController {
               'Confirmed',
         );
 
-        final budgetVal = item['budget'] ??
+        final budgetVal =
+            item['budget'] ??
             item['targetAmount'] ??
             item['price'] ??
             item['awardedBidAmount'] ??
             item['awardedAmount'];
-        final awardedVal = item['awardedBidAmount'] ??
+        final awardedVal =
+            item['awardedBidAmount'] ??
             item['awardedAmount'] ??
             item['winningBidAmount'] ??
             item['price'] ??
@@ -210,7 +227,10 @@ class AwardedLoadsController extends GetxController {
 
         return AwardedLoadItemModel(
           id: _text(
-            item['_id'] ?? item['id'] ?? item['deliveryId'] ?? item['requestId'],
+            item['_id'] ??
+                item['id'] ??
+                item['deliveryId'] ??
+                item['requestId'],
           ),
           requestId: _text(
             item['deliveryNumber'] ?? item['requestId'] ?? item['_id'],
@@ -264,11 +284,13 @@ class AwardedLoadsController extends GetxController {
           ),
           budget: _money(budgetVal),
           awardedAmount: _money(awardedVal),
-          bidsCount:
-              _int(item['bidCount'] ?? item['bidsCount'] ?? item['bids']?.length),
+          bidsCount: _int(
+            item['bidCount'] ?? item['bidsCount'] ?? item['bids']?.length,
+          ),
           status: statusVal,
           loadWeight: _formatWeight(weightVal),
-          packageCount: pkgCountVal != null &&
+          packageCount:
+              pkgCountVal != null &&
                   '$pkgCountVal'.trim().isNotEmpty &&
                   '$pkgCountVal' != '0'
               ? '${_number(pkgCountVal)} packages'
@@ -285,13 +307,13 @@ class AwardedLoadsController extends GetxController {
   Future<void> previousPage() async {
     if (!hasPreviousPage) return;
     currentPage.value--;
-    await loadData();
+    await loadData(isSearchOrFilter: true);
   }
 
   Future<void> nextPage() async {
     if (!hasNextPage) return;
     currentPage.value++;
-    await loadData();
+    await loadData(isSearchOrFilter: true);
   }
 
   List<AwardedLoadItemModel> get filteredAwardedLoads {
@@ -315,19 +337,22 @@ class AwardedLoadsController extends GetxController {
 
   void openFreightRequestDetails(AwardedLoadItemModel item) {
     final targetId = item.id.isNotEmpty ? item.id : item.requestId;
-    Get.toNamed(
-      AppRoutes.freightRequestDetails,
-      parameters: {'id': targetId},
-    );
+    Get.toNamed(AppRoutes.freightRequestDetails, parameters: {'id': targetId});
   }
 
   void showFilterDialog() => Get.dialog(
     FreightFilterDialog(
+      initialStatus: selectedStatus.value.isEmpty ? null : selectedStatus.value,
       statuses: awardedLoadsList.map((item) => item.status).toSet().toList(),
+      projects: awardedLoadsList.map((item) => item.project).toSet().toList(),
+      carriers: awardedLoadsList
+          .map((item) => item.carrierName)
+          .toSet()
+          .toList(),
       onApplyStatus: (status) {
         selectedStatus.value = status ?? '';
         currentPage.value = 1;
-        loadData();
+        loadData(isSearchOrFilter: true);
       },
     ),
   );
@@ -373,8 +398,9 @@ class AwardedLoadsController extends GetxController {
 
   String _number(dynamic value) {
     if (value == null) return '';
-    final numVal =
-        value is num ? value : num.tryParse('$value'.replaceAll(',', ''));
+    final numVal = value is num
+        ? value
+        : num.tryParse('$value'.replaceAll(',', ''));
     if (numVal == null) return value.toString();
     if (numVal is int || numVal == numVal.toInt()) {
       return numVal.toInt().toString().replaceAllMapped(
@@ -393,8 +419,9 @@ class AwardedLoadsController extends GetxController {
     if (numVal == null || numVal == 0) return '-';
     final isInt = numVal == numVal.truncateToDouble();
     final parts =
-        (isInt ? numVal.toInt().toString() : numVal.toStringAsFixed(1))
-            .split('.');
+        (isInt ? numVal.toInt().toString() : numVal.toStringAsFixed(1)).split(
+          '.',
+        );
     final whole = parts[0].replaceAllMapped(
       RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
       (Match m) => '${m[1]},',

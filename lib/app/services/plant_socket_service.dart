@@ -86,6 +86,15 @@ class PlantSocketService extends GetxService {
     'group_members_updated',
   };
 
+  /// Customer direct chat events (Plant role)
+  static const customerDirectEvents = <String>{
+    'customer_direct_message',
+    'new_customer_direct_message',
+    'customer_message',
+    'customer_direct_typing',
+    'direct_message',
+  };
+
   /// AI script coaching events
   static const aiScriptEvents = <String>{
     'ai_script:sessions',
@@ -108,6 +117,7 @@ class PlantSocketService extends GetxService {
     ...leadEvents,
     ...chatEvents,
     ...teamEvents,
+    ...customerDirectEvents,
     ...aiScriptEvents,
     ...authEvents,
   };
@@ -117,6 +127,7 @@ class PlantSocketService extends GetxService {
   final _events = StreamController<PlantSocketEvent>.broadcast();
   final _activeTeamChannels = <String, Map<String, String>>{};
   final _activeLeadChats = <String>{};
+  final _activeCustomerDirectChats = <String>{};
   io.Socket? _socket;
 
   Stream<PlantSocketEvent> get events => _events.stream;
@@ -151,6 +162,11 @@ class PlantSocketService extends GetxService {
       for (final leadId in _activeLeadChats) {
         socket.emit('join_lead_chat', {'leadId': leadId});
       }
+      for (final customerId in _activeCustomerDirectChats) {
+        socket.emit('join_customer_direct', {'customerId': customerId});
+        socket.emit('join_customer_direct', customerId);
+        socket.emit('join_room', 'customer_direct:$customerId');
+      }
       AppLogger.debug('Plant socket connected to /admin');
     });
 
@@ -169,7 +185,17 @@ class PlantSocketService extends GetxService {
       AppLogger.error('Plant socket error: $error');
     });
 
-    // Register listeners for all supported events
+    // Catch-all listener to ensure no server event is dropped
+    try {
+      socket.onAny((event, data) {
+        final evName = event.toString();
+        if (evName.isNotEmpty) {
+          _handleEvent(evName, data);
+        }
+      });
+    } catch (_) {}
+
+    // Register explicit listeners for all supported events
     for (final eventName in allSupportedEvents) {
       socket.on(eventName, (data) => _handleEvent(eventName, data));
     }
@@ -230,6 +256,41 @@ class PlantSocketService extends GetxService {
     if (leadId.isEmpty) return;
     _socket?.emit(isTyping ? 'sales_typing_start' : 'sales_typing_stop', {
       'leadId': leadId,
+    });
+  }
+
+  // Customer Direct Chat Methods (Plant <-> Customer)
+  void joinCustomerDirect(String customerId) {
+    if (customerId.isEmpty) return;
+    _activeCustomerDirectChats.add(customerId);
+    _socket?.emit('join_customer_direct', {'customerId': customerId});
+    _socket?.emit('join_customer_direct', customerId);
+    _socket?.emit('join_room', 'customer_direct:$customerId');
+  }
+
+  void leaveCustomerDirect(String customerId) {
+    _activeCustomerDirectChats.remove(customerId);
+    _socket?.emit('leave_customer_direct', {'customerId': customerId});
+    _socket?.emit('leave_customer_direct', customerId);
+    _socket?.emit('leave_room', 'customer_direct:$customerId');
+  }
+
+  bool sendCustomerDirectMessage(String customerId, String content) {
+    if (!isConnected.value || content.trim().isEmpty || customerId.isEmpty) {
+      return false;
+    }
+    _socket?.emit('customer_direct_message', {
+      'customerId': customerId,
+      'content': content.trim(),
+    });
+    return true;
+  }
+
+  void setCustomerDirectTyping(String customerId, bool isTyping) {
+    if (customerId.isEmpty) return;
+    _socket?.emit('customer_direct_typing', {
+      'customerId': customerId,
+      'isTyping': isTyping,
     });
   }
 

@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../../../app/network/api_client.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../app/utils/app_icons.dart';
+import '../../../app/utils/app_logger.dart';
 import '../controller/home_controller.dart';
 import '../repository/home_repository.dart';
 
@@ -187,8 +188,7 @@ class AppDrawer extends StatelessWidget {
                           AppIcons.costings,
                           activeItem,
                         ),
-                        const SizedBox(height: 6),
-                        _buildNavItem('Savings', AppIcons.savings, activeItem),
+
                         const SizedBox(height: 16),
                         _buildSectionHeader('Logistics'),
                         const SizedBox(height: 8),
@@ -297,14 +297,13 @@ class AppDrawer extends StatelessWidget {
           } else if (title == 'Costings' &&
               Get.currentRoute != AppRoutes.itemCostList) {
             Get.toNamed(AppRoutes.itemCostList);
-          } else if (title == 'Savings' &&
-              Get.currentRoute != AppRoutes.savings) {
-            Get.toNamed(AppRoutes.savings);
+
           } else if (title == 'Freight Carriers' &&
               Get.currentRoute != AppRoutes.freightCarriers) {
             Get.toNamed(AppRoutes.freightCarriers);
           } else if (title == 'Communication' &&
               Get.currentRoute != AppRoutes.chat) {
+            AppLogger.info('[DirectChat] AppDrawer "Communication" menu clicked -> Navigating to ${AppRoutes.chat}');
             Get.toNamed(AppRoutes.chat);
           }
         },

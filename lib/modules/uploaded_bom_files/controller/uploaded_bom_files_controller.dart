@@ -11,17 +11,44 @@ class UploadedBomFilesController extends GetxController {
   UploadedBomFilesController({required this.repository});
 
   final searchQuery = ''.obs;
+  final isTableLoading = false.obs;
   Worker? searchWorker;
   int requestVersion = 0;
   final RxBool isLoading = true.obs;
   final RxString errorMessage = ''.obs;
   final RxList<UploadedBomFileModel> bomFilesList =
       <UploadedBomFileModel>[].obs;
-  final RxString selectedSort = 'Latest'.obs;
+  final RxString selectedSort = 'Oldest'.obs; // Default to Oldest based on screenshot
   final RxString selectedFilterProject = 'Filter All Projects'.obs;
+  final RxList<String> availableProjects = <String>['Filter All Projects'].obs;
+  final RxSet<String> masterProjectNames = <String>{}.obs;
   final RxInt selectedRowsPerPage = 10.obs;
   final RxInt currentPage = 1.obs;
   final RxInt totalItems = 0.obs;
+
+  List<UploadedBomFileModel> get filteredBomFilesList {
+    var list = bomFilesList.toList();
+
+    final filter = selectedFilterProject.value.trim();
+    if (filter.isNotEmpty && filter != 'Filter All Projects') {
+      final filterLower = filter.toLowerCase();
+      list = list.where((item) {
+        final pName = item.project.trim().toLowerCase();
+        return pName == filterLower || pName.contains(filterLower);
+      }).toList();
+    }
+
+    final q = searchQuery.value.trim().toLowerCase();
+    if (q.isNotEmpty) {
+      list = list.where((item) {
+        final pName = item.project.trim().toLowerCase();
+        final status = item.status.trim().toLowerCase();
+        return pName.contains(q) || status.contains(q);
+      }).toList();
+    }
+
+    return list;
+  }
 
   final RxInt totalProjects = 0.obs;
   final RxInt pendingUpload = 0.obs;
@@ -32,16 +59,31 @@ class UploadedBomFilesController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    searchWorker = debounce(searchQuery, (_) { currentPage.value = 1; loadBomFiles(); }, time: const Duration(milliseconds: 350));
+    searchWorker = debounce(searchQuery, (_) {
+      currentPage.value = 1;
+      loadBomFiles(isSearchOrFilter: true);
+    }, time: const Duration(milliseconds: 500));
     if (Get.isRegistered<PlantSocketService>()) {
       _socketSubscription = Get.find<PlantSocketService>().listenFor({
         'project_assigned',
         'bom_extraction_complete',
         'bom_extraction_failed',
         'bom_review_complete',
-      }, (_) => loadBomFiles());
+      }, (_) => loadBomFiles(isSearchOrFilter: true));
     }
     loadBomFiles();
+    loadFilterProjects();
+  }
+
+  Future<void> loadFilterProjects() async {
+    try {
+      final names = await repository.fetchAllProjectNames();
+      if (names.isNotEmpty) {
+        masterProjectNames.addAll(names);
+        final uniqueProjects = masterProjectNames.toList()..sort();
+        availableProjects.assignAll(['Filter All Projects', ...uniqueProjects]);
+      }
+    } catch (_) {}
   }
 
   @override
@@ -51,20 +93,24 @@ class UploadedBomFilesController extends GetxController {
     super.onClose();
   }
 
-  Future<void> loadBomFiles() async {
+  Future<void> loadBomFiles({bool isSearchOrFilter = false}) async {
     final version = ++requestVersion;
-    isLoading.value = true;
+    if (isSearchOrFilter || bomFilesList.isNotEmpty) {
+      isTableLoading.value = true;
+    } else {
+      isLoading.value = true;
+    }
     errorMessage.value = '';
     try {
       final results = await Future.wait([
         repository.fetchStats(),
-        repository
-            .fetchProjects(
-              search: searchQuery.value,
-              page: currentPage.value,
-              limit: selectedRowsPerPage.value,
-            )
-,
+        repository.fetchProjects(
+          search: searchQuery.value,
+          page: currentPage.value,
+          limit: selectedRowsPerPage.value,
+          sort: selectedSort.value,
+          filter: selectedFilterProject.value,
+        ),
       ]);
       if (version != requestVersion) return;
       final stats = results[0];
@@ -102,9 +148,13 @@ class UploadedBomFilesController extends GetxController {
           projects.whereType<Map>().map((raw) {
             final item = Map<String, dynamic>.from(raw);
             final lead = _map(item['lead']);
-            // The detail endpoint accepts the BOM extraction job id. The
-            // project's `_id`/lead id is a different resource identifier.
-            final id = (item['bomJobId'] ?? '').toString();
+            final id = (item['bomJobId'] ??
+                    item['jobId'] ??
+                    item['bomId'] ??
+                    item['_id'] ??
+                    item['id'] ??
+                    '')
+                .toString();
             final projectId =
                 (item['leadId'] ??
                         lead['_id'] ??
@@ -135,6 +185,30 @@ class UploadedBomFilesController extends GetxController {
                         'pending')
                     .toString();
 
+            final bNumber = item['buildingNumber'] ?? (item['building'] is Map ? item['building']['buildingNumber'] : null) ?? '';
+            final bName = (item['buildingName'] ??
+                    (item['building'] is Map ? item['building']['buildingName'] ?? item['building']['name'] : null) ??
+                    (bNumber.toString().isNotEmpty ? 'Building -$bNumber' : ''))
+                .toString();
+            final clientMap = _map(item['client'] ?? lead['client'] ?? lead['customer'] ?? item['customer']);
+            final customer = (item['customerName'] ??
+                    item['clientName'] ??
+                    clientMap['name'] ??
+                    clientMap['firstName'] ??
+                    projectSnapshot['customerName'] ??
+                    projectSnapshot['clientName'] ??
+                    lead['customerName'] ??
+                    lead['clientName'] ??
+                    '')
+                .toString();
+            final pJobId = (item['jobId'] ??
+                    item['projectJobId'] ??
+                    projectSnapshot['jobId'] ??
+                    lead['jobId'] ??
+                    lead['job_id'] ??
+                    '')
+                .toString();
+
             return UploadedBomFileModel(
               id: id,
               projectId: projectId,
@@ -144,9 +218,46 @@ class UploadedBomFilesController extends GetxController {
                 item['itemCount'] ?? item['totalItems'] ?? item['itemsCount'],
               ),
               status: rawStatus,
+              buildingName: bName,
+              customer: customer,
+              jobId: pJobId,
             );
           }),
         );
+
+        for (final file in bomFilesList) {
+          if (file.project.isNotEmpty) {
+            masterProjectNames.add(file.project);
+          }
+        }
+        final uniqueProjects = masterProjectNames.toList()..sort();
+        availableProjects.assignAll(['Filter All Projects', ...uniqueProjects]);
+
+        // Apply local sort just in case the backend ignores it
+        int compareDates(String d1, String d2) {
+          DateTime parse(String dateStr) {
+            try {
+              final parts = dateStr.split(RegExp(r'[ ,]+'));
+              if (parts.length == 3) {
+                final monthStr = parts[0];
+                final day = int.tryParse(parts[1]) ?? 1;
+                final year = int.tryParse(parts[2]) ?? 2000;
+                final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                final month = months.indexOf(monthStr) + 1;
+                return DateTime(year, month > 0 ? month : 1, day);
+              }
+            } catch (_) {}
+            return DateTime(2000);
+          }
+          return parse(d1).compareTo(parse(d2));
+        }
+
+        if (selectedSort.value == 'Oldest') {
+          bomFilesList.sort((a, b) => compareDates(a.uploadDate, b.uploadDate));
+        } else {
+          bomFilesList.sort((a, b) => compareDates(b.uploadDate, a.uploadDate));
+        }
+
       } else {
         bomFilesList.clear();
       }
@@ -156,7 +267,10 @@ class UploadedBomFilesController extends GetxController {
       totalItems.value = 0;
       errorMessage.value = e.toString();
     } finally {
-      if (version == requestVersion) isLoading.value = false;
+      if (version == requestVersion) {
+        isLoading.value = false;
+        isTableLoading.value = false;
+      }
     }
   }
 
@@ -208,14 +322,14 @@ class UploadedBomFilesController extends GetxController {
   }
 
   void toggleSelectAll(bool? val) {
-    for (final item in bomFilesList) {
+    for (final item in filteredBomFilesList) {
       item.isSelected = val ?? false;
     }
     bomFilesList.refresh();
   }
 
-  void toggleSelectItem(int index, bool? val) {
-    bomFilesList[index].isSelected = val ?? false;
+  void toggleSelectItem(UploadedBomFileModel item, bool? val) {
+    item.isSelected = val ?? false;
     bomFilesList.refresh();
   }
 }

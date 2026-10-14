@@ -3,6 +3,7 @@ import 'package:file_saver/file_saver.dart';
 import 'package:get/get.dart';
 
 import '../../../app/routes/app_routes.dart';
+import '../../../app/services/file_export_service.dart';
 import '../../../app/widgets/common_snackbar.dart';
 import '../model/item_cost_model.dart';
 import '../repository/item_cost_repository.dart';
@@ -32,26 +33,43 @@ class ItemCostController extends GetxController {
   final currentPage = 1.obs;
   final rowsPerPage = 50.obs;
   final totalItems = 0.obs;
+  final isTableLoading = false.obs;
   final workers = <Worker>[];
   int generation = 0;
   int get totalPages => (totalItems.value / rowsPerPage.value).ceil().clamp(1, 1000000);
-  void changePage(int page) { currentPage.value = page; loadItemCosts(); }
-  void changeRows(int rows) { rowsPerPage.value = rows; changePage(1); }
+  void changePage(int page, {bool isSearchOrFilter = false}) {
+    currentPage.value = page;
+    loadItemCosts(isSearchOrFilter: isSearchOrFilter);
+  }
+  void changeRows(int rows) {
+    rowsPerPage.value = rows;
+    changePage(1, isSearchOrFilter: true);
+  }
   @override
   void onClose() { for (final worker in workers) { worker.dispose(); } super.onClose(); }
 
   @override
   void onInit() {
     super.onInit();
-    workers.add(debounce(searchQuery, (_) => changePage(1), time: const Duration(milliseconds: 350)));
-    workers.add(ever(category, (_) => changePage(1)));
+    workers.add(
+      debounce(
+        searchQuery,
+        (_) => changePage(1, isSearchOrFilter: true),
+        time: const Duration(milliseconds: 500),
+      ),
+    );
+    workers.add(ever(category, (_) => changePage(1, isSearchOrFilter: true)));
     workers.add(ever(sortBy, (_) => applyFilter()));
     loadItemCosts();
   }
 
-  Future<void> loadItemCosts() async {
+  Future<void> loadItemCosts({bool isSearchOrFilter = false}) async {
     final request = ++generation;
-    isLoading.value = true;
+    if (isSearchOrFilter || itemCosts.isNotEmpty) {
+      isTableLoading.value = true;
+    } else {
+      isLoading.value = true;
+    }
     errorMessage.value = '';
     try {
       final results = await Future.wait([
@@ -85,7 +103,10 @@ class ItemCostController extends GetxController {
       itemCosts.clear();
       filteredItemCosts.clear();
     } finally {
-      if (request == generation) isLoading.value = false;
+      if (request == generation) {
+        isLoading.value = false;
+        isTableLoading.value = false;
+      }
     }
   }
 
@@ -109,10 +130,64 @@ class ItemCostController extends GetxController {
     searchQuery.value = query;
   }
 
+  final sortColumn = ''.obs;
+  final sortAscending = true.obs;
+
+  void sortByColumn(String column) {
+    if (sortColumn.value == column) {
+      sortAscending.value = !sortAscending.value;
+    } else {
+      sortColumn.value = column;
+      sortAscending.value = true;
+    }
+    applyFilter();
+  }
+
   void applyFilter() {
     final result = itemCosts.toList();
-    if (sortBy.value == 'Name A-Z') result.sort((a, b) => a.partName.compareTo(b.partName));
-    if (sortBy.value == 'MBS Cost High-Low') result.sort((a, b) => (b.mbsCost ?? 0).compareTo(a.mbsCost ?? 0));
+    if (sortColumn.value.isNotEmpty) {
+      result.sort((a, b) {
+        int cmp = 0;
+        switch (sortColumn.value) {
+          case 'Category':
+            cmp = a.category.toLowerCase().compareTo(b.category.toLowerCase());
+            break;
+          case 'Part Name':
+            cmp = a.partName.toLowerCase().compareTo(b.partName.toLowerCase());
+            break;
+          case 'Part Colour':
+            cmp = a.partColor.toLowerCase().compareTo(b.partColor.toLowerCase());
+            break;
+          case 'Cost Unit':
+            cmp = a.costUnit.toLowerCase().compareTo(b.costUnit.toLowerCase());
+            break;
+          case 'MBS Cost':
+            cmp = (a.mbsCost ?? 0).compareTo(b.mbsCost ?? 0);
+            break;
+          case 'Current Market Cost':
+            cmp = (a.currentMarketCost ?? 0).compareTo(b.currentMarketCost ?? 0);
+            break;
+          case 'Labor Cost':
+            cmp = a.laborCost.compareTo(b.laborCost);
+            break;
+          case 'Additional Cost':
+            cmp = a.additionalCost.compareTo(b.additionalCost);
+            break;
+          case 'Material Cost':
+            cmp = a.materialCost.compareTo(b.materialCost);
+            break;
+          case 'Description':
+            cmp = a.description.toLowerCase().compareTo(b.description.toLowerCase());
+            break;
+          default:
+            cmp = 0;
+        }
+        return sortAscending.value ? cmp : -cmp;
+      });
+    } else {
+      if (sortBy.value == 'Name A-Z') result.sort((a, b) => a.partName.compareTo(b.partName));
+      if (sortBy.value == 'MBS Cost High-Low') result.sort((a, b) => (b.mbsCost ?? 0).compareTo(a.mbsCost ?? 0));
+    }
     filteredItemCosts.assignAll(result);
   }
 
@@ -192,15 +267,16 @@ class ItemCostController extends GetxController {
   Future<void> exportFile(BuildContext context) async {
     try {
       final bytes = await repository.export(search: searchQuery.value, category: category.value);
-      await FileSaver.instance.saveFile(
-        name: 'smdt-cost-list',
+      final savedPath = await FileExportService.saveFileBytes(
+        fileName: 'smdt-cost-list',
+        extension: 'xlsx',
         bytes: bytes,
-        fileExtension: 'xlsx',
         mimeType: MimeType.microsoftExcel,
+        mimeTypeString: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       );
       CommonSnackbar.showSuccess(
         title: 'Excel exported successfully',
-        message: 'smdt-cost-list.xlsx was downloaded.',
+        message: 'Saved: $savedPath',
       );
     } catch (error) {
       CommonSnackbar.showError(

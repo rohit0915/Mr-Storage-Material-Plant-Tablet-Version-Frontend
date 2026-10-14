@@ -1,15 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:toastification/toastification.dart';
 
-/// App-wide Toast Notification helper using [toastification] package.
-/// Formatted specifically with [ToastificationStyle.flatColored] for clean Tablet layout.
+/// App-wide Toast Notification helper.
+/// All notifications have been explicitly disabled as per user request.
 class CommonSnackbar {
   CommonSnackbar._();
 
-  /// Recommended style for the Tablet Application view.
-  /// [ToastificationStyle.flatColored] provides soft background tints, readable text, 
-  /// clean borders, progress indicator, and action close buttons.
   static const ToastificationStyle defaultStyle = ToastificationStyle.flatColored;
   static const Alignment defaultAlignment = Alignment.topRight;
 
@@ -20,31 +16,7 @@ class CommonSnackbar {
     ToastificationStyle style = defaultStyle,
     Alignment alignment = defaultAlignment,
   }) {
-    final BuildContext? context = Get.context;
-    toastification.show(
-      context: context,
-      type: ToastificationType.success,
-      style: style,
-      alignment: alignment,
-      title: Text(
-        title,
-        style: const TextStyle(
-          fontWeight: FontWeight.bold,
-          fontSize: 14,
-        ),
-      ),
-      description: Text(
-        message,
-        style: const TextStyle(
-          fontSize: 13,
-        ),
-      ),
-      autoCloseDuration: duration,
-      borderRadius: BorderRadius.circular(12),
-      boxShadow: lowModeShadow,
-      showProgressBar: true,
-      dragToClose: true,
-    );
+    // Disabled
   }
 
   static void showError({
@@ -54,31 +26,7 @@ class CommonSnackbar {
     ToastificationStyle style = defaultStyle,
     Alignment alignment = defaultAlignment,
   }) {
-    final BuildContext? context = Get.context;
-    toastification.show(
-      context: context,
-      type: ToastificationType.error,
-      style: style,
-      alignment: alignment,
-      title: Text(
-        title,
-        style: const TextStyle(
-          fontWeight: FontWeight.bold,
-          fontSize: 14,
-        ),
-      ),
-      description: Text(
-        message,
-        style: const TextStyle(
-          fontSize: 13,
-        ),
-      ),
-      autoCloseDuration: duration,
-      borderRadius: BorderRadius.circular(12),
-      boxShadow: lowModeShadow,
-      showProgressBar: true,
-      dragToClose: true,
-    );
+    // Disabled
   }
 
   static void showInfo({
@@ -88,31 +36,7 @@ class CommonSnackbar {
     ToastificationStyle style = defaultStyle,
     Alignment alignment = defaultAlignment,
   }) {
-    final BuildContext? context = Get.context;
-    toastification.show(
-      context: context,
-      type: ToastificationType.info,
-      style: style,
-      alignment: alignment,
-      title: Text(
-        title,
-        style: const TextStyle(
-          fontWeight: FontWeight.bold,
-          fontSize: 14,
-        ),
-      ),
-      description: Text(
-        message,
-        style: const TextStyle(
-          fontSize: 13,
-        ),
-      ),
-      autoCloseDuration: duration,
-      borderRadius: BorderRadius.circular(12),
-      boxShadow: lowModeShadow,
-      showProgressBar: true,
-      dragToClose: true,
-    );
+    // Disabled
   }
 
   static void showWarning({
@@ -122,34 +46,9 @@ class CommonSnackbar {
     ToastificationStyle style = defaultStyle,
     Alignment alignment = defaultAlignment,
   }) {
-    final BuildContext? context = Get.context;
-    toastification.show(
-      context: context,
-      type: ToastificationType.warning,
-      style: style,
-      alignment: alignment,
-      title: Text(
-        title,
-        style: const TextStyle(
-          fontWeight: FontWeight.bold,
-          fontSize: 14,
-        ),
-      ),
-      description: Text(
-        message,
-        style: const TextStyle(
-          fontSize: 13,
-        ),
-      ),
-      autoCloseDuration: duration,
-      borderRadius: BorderRadius.circular(12),
-      boxShadow: lowModeShadow,
-      showProgressBar: true,
-      dragToClose: true,
-    );
+    // Disabled
   }
 
-  /// Generic helper method to show custom toasts with full control over style
   static void show({
     required String title,
     String? message,
@@ -158,33 +57,6 @@ class CommonSnackbar {
     Alignment alignment = defaultAlignment,
     Duration duration = const Duration(seconds: 4),
   }) {
-    final BuildContext? context = Get.context;
-    toastification.show(
-      context: context,
-      type: type,
-      style: style,
-      alignment: alignment,
-      title: Text(
-        title,
-        style: const TextStyle(
-          fontWeight: FontWeight.bold,
-          fontSize: 14,
-        ),
-      ),
-      description: message != null && message.isNotEmpty
-          ? Text(
-              message,
-              style: const TextStyle(
-                fontSize: 13,
-              ),
-            )
-          : null,
-      autoCloseDuration: duration,
-      borderRadius: BorderRadius.circular(12),
-      boxShadow: lowModeShadow,
-      showProgressBar: true,
-      dragToClose: true,
-    );
+    // Disabled
   }
 }
-

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:steel_building_plant_panel/app/routes/app_routes.dart';
 import '../../../app/utils/app_colors.dart';
 import '../../../app/widgets/app_back_button.dart';
 import '../../../app/widgets/common_loader.dart';
@@ -18,39 +19,56 @@ class FreightRequestDetailsView extends GetView<FreightLoadsController> {
     }
     final controller = Get.find<FreightLoadsController>();
     final reqId = Get.parameters['id'] ?? '';
+    final isFromWorkflow = Get.parameters['fromWorkflow'] == 'true';
     if (reqId.isNotEmpty && reqId != controller.selectedLoadId.value) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         controller.initDetails(reqId);
       });
     }
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      drawer: const AppDrawer(),
-      body: SafeArea(
-        child: Column(
-          children: [
-            const DashboardAppBar(),
-            Expanded(
-              child: Obx(() {
-                if (controller.isDetailsLoading.value && controller.detailLoadItem.value == null) {
-                  return const CommonLoader();
-                }
+    void handleBack() {
+      if (isFromWorkflow) {
+        Get.offNamed(AppRoutes.freightLoads);
+      } else {
+        Get.back();
+      }
+    }
 
-                return SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 16,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Back Button & Header Toolbar
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const AppBackButton(),
+    return PopScope(
+      canPop: !isFromWorkflow,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (isFromWorkflow) {
+          Get.offNamed(AppRoutes.freightLoads);
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        drawer: const AppDrawer(),
+        body: SafeArea(
+          child: Column(
+            children: [
+              const DashboardAppBar(),
+              Expanded(
+                child: Obx(() {
+                  if (controller.isDetailsLoading.value && controller.detailLoadItem.value == null) {
+                    return const CommonLoader();
+                  }
+
+                  return SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 16,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Back Button & Header Toolbar
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AppBackButton(onPressed: handleBack),
                           const SizedBox(width: 16),
                           Expanded(
                             child: Column(
@@ -112,7 +130,7 @@ class FreightRequestDetailsView extends GetView<FreightLoadsController> {
             ),
           ],
         ),
-      ),
+      ),)
     );
   }
 
@@ -154,7 +172,7 @@ class FreightRequestDetailsView extends GetView<FreightLoadsController> {
         }
       }
 
-      String savingsStr = r'$0';
+      String savingsStr = '-';
       if (stats['potentialSavings'] != null) {
         savingsStr = controller.formatCurrency(stats['potentialSavings']);
       } else if (bids.length > 1) {
@@ -163,7 +181,7 @@ class FreightRequestDetailsView extends GetView<FreightLoadsController> {
         for (var b in bids) {
           final cleanAmt = b.bidAmount.replaceAll(RegExp(r'[^0-9.]'), '');
           final val = double.tryParse(cleanAmt);
-          if (val != null) {
+          if (val != null && val > 0) {
             if (val > maxAmt) maxAmt = val;
             if (val < minAmt) minAmt = val;
           }
@@ -904,8 +922,19 @@ class FreightRequestDetailsView extends GetView<FreightLoadsController> {
 
   Widget _buildBidComparisonTab() {
     return Obx(() {
-      final bids = controller.carrierBidsList;
+      final bids = controller.filteredCarrierBids;
+      final totalBidsCount = controller.carrierBidsList.length;
       final hasBids = bids.isNotEmpty;
+
+      // Find lowest non-pending amount across all bids for accurate LOWEST BID badge
+      double lowestAmount = double.infinity;
+      for (var b in controller.carrierBidsList) {
+        final clean = b.bidAmount.replaceAll(RegExp(r'[^0-9.]'), '');
+        final val = double.tryParse(clean);
+        if (val != null && val > 0 && val < lowestAmount) {
+          lowestAmount = val;
+        }
+      }
 
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -913,8 +942,12 @@ class FreightRequestDetailsView extends GetView<FreightLoadsController> {
           // Top Filter & Sort Bar
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Row(
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   const Text(
                     'All Bids',
@@ -924,45 +957,40 @@ class FreightRequestDetailsView extends GetView<FreightLoadsController> {
                       color: AppColors.textPrimary,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
+                  _buildBidFilterDropdown(),
+                  _buildBidSortDropdown(),
+                  if (controller.bidFilterStatus.value != 'All Bids' ||
+                      controller.bidSortBy.value != 'Low to High')
+                    InkWell(
+                      onTap: () {
+                        controller.setBidFilter('All Bids');
+                        controller.setBidSort('Low to High');
+                      },
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: AppColors.inputBorder),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF1F5F9),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: const [
+                            Icon(Icons.close, size: 12, color: AppColors.textSecondary),
+                            SizedBox(width: 4),
+                            Text(
+                              'Reset',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: AppColors.textSecondary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    child: Row(
-                      children: const [
-                        Icon(Icons.tune, size: 14, color: AppColors.textSecondary),
-                        SizedBox(width: 6),
-                        Text(
-                          'Sort: ',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        Text(
-                          'Low to High',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        SizedBox(width: 4),
-                        Icon(
-                          Icons.keyboard_arrow_down,
-                          size: 14,
-                          color: AppColors.textSecondary,
-                        ),
-                      ],
-                    ),
-                  ),
                 ],
               ),
 
@@ -1007,6 +1035,18 @@ class FreightRequestDetailsView extends GetView<FreightLoadsController> {
             Column(
               children: List.generate(bids.length, (index) {
                 final bid = bids[index];
+                final isPendingBid = bid.bidAmount.toLowerCase() == 'pending' ||
+                    bid.bidAmount == '-' ||
+                    bid.bidAmount == '—' ||
+                    bid.status.toLowerCase() == 'pending' ||
+                    bid.status.toLowerCase() == 'invited';
+
+                final cleanAmt = bid.bidAmount.replaceAll(RegExp(r'[^0-9.]'), '');
+                final amtVal = double.tryParse(cleanAmt) ?? 0.0;
+                final isLowestRate = !isPendingBid &&
+                    (bid.isBestRate ||
+                        (lowestAmount < double.infinity && amtVal == lowestAmount));
+
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: _buildBidCard(
@@ -1015,13 +1055,14 @@ class FreightRequestDetailsView extends GetView<FreightLoadsController> {
                     carrierName: bid.carrierName,
                     rating: bid.rating > 0 ? '${bid.rating}' : '',
                     onTimeDelivery: '',
-                    submittedDate: bid.submittedDate.isNotEmpty
+                    submittedDate: bid.submittedDate.isNotEmpty &&
+                            bid.submittedDate.toLowerCase() != 'pending'
                         ? 'Submitted On: ${bid.submittedDate}'
-                        : '',
+                        : 'Submitted On: Pending',
                     transitTime: bid.deliveryDays,
-                    bidAmount: bid.bidAmount,
-                    bidSubtitle: bid.isBestRate || index == 0 ? 'LOWEST BID' : '',
-                    notes: bid.carrierNotes.isNotEmpty ? bid.carrierNotes : '—',
+                    bidAmount: isPendingBid ? 'Pending' : bid.bidAmount,
+                    bidSubtitle: isLowestRate ? 'LOWEST BID' : '',
+                    notes: bid.carrierNotes,
                     isAwarded: bid.isAwarded,
                     status: bid.status,
                     resubmitRequestedAt: bid.resubmitRequestedAt,
@@ -1035,10 +1076,241 @@ class FreightRequestDetailsView extends GetView<FreightLoadsController> {
               }),
             )
           else
-            const Text('No carrier bids available.'),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.inputBorder),
+              ),
+              child: Column(
+                children: [
+                  const Icon(
+                    Icons.filter_alt_off_outlined,
+                    size: 36,
+                    color: AppColors.textSecondary,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    totalBidsCount == 0
+                        ? 'No carrier bids available.'
+                        : 'No bids match the "${controller.bidFilterStatus.value}" filter.',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  if (totalBidsCount > 0 &&
+                      controller.bidFilterStatus.value != 'All Bids') ...[
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: () => controller.setBidFilter('All Bids'),
+                      icon: const Icon(Icons.refresh, size: 14),
+                      label: const Text('Show All Bids'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF2563EB),
+                        side: const BorderSide(color: Color(0xFFBFDBFE)),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
         ],
       );
     });
+  }
+
+  Widget _buildBidFilterDropdown() {
+    return PopupMenuButton<String>(
+      tooltip: 'Filter Bids',
+      onSelected: (val) => controller.setBidFilter(val),
+      offset: const Offset(0, 36),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      itemBuilder: (context) {
+        final current = controller.bidFilterStatus.value;
+        return [
+          _buildPopupMenuItem(
+            value: 'All Bids',
+            label: 'All Bids (${controller.carrierBidsList.length})',
+            isSelected: current == 'All Bids',
+          ),
+          _buildPopupMenuItem(
+            value: 'Awarded',
+            label: 'Awarded Only',
+            isSelected: current == 'Awarded',
+          ),
+          _buildPopupMenuItem(
+            value: 'Submitted',
+            label: 'Active / Quoted Bids',
+            isSelected: current == 'Submitted',
+          ),
+          _buildPopupMenuItem(
+            value: 'Pending',
+            label: 'Pending Bids',
+            isSelected: current == 'Pending',
+          ),
+        ];
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: controller.bidFilterStatus.value != 'All Bids'
+              ? const Color(0xFFEFF6FF)
+              : Colors.white,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(
+            color: controller.bidFilterStatus.value != 'All Bids'
+                ? const Color(0xFF2563EB)
+                : AppColors.inputBorder,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.filter_list,
+              size: 14,
+              color: controller.bidFilterStatus.value != 'All Bids'
+                  ? const Color(0xFF2563EB)
+                  : AppColors.textSecondary,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              controller.bidFilterStatus.value == 'All Bids'
+                  ? 'Filter: All'
+                  : 'Filter: ${controller.bidFilterStatus.value}',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                color: controller.bidFilterStatus.value != 'All Bids'
+                    ? const Color(0xFF2563EB)
+                    : AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Icon(
+              Icons.keyboard_arrow_down,
+              size: 14,
+              color: controller.bidFilterStatus.value != 'All Bids'
+                  ? const Color(0xFF2563EB)
+                  : AppColors.textSecondary,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBidSortDropdown() {
+    return PopupMenuButton<String>(
+      tooltip: 'Sort Bids',
+      onSelected: (val) => controller.setBidSort(val),
+      offset: const Offset(0, 36),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      itemBuilder: (context) {
+        final current = controller.bidSortBy.value;
+        return [
+          _buildPopupMenuItem(
+            value: 'Low to High',
+            label: 'Price: Low to High',
+            isSelected: current == 'Low to High',
+          ),
+          _buildPopupMenuItem(
+            value: 'High to Low',
+            label: 'Price: High to Low',
+            isSelected: current == 'High to Low',
+          ),
+          _buildPopupMenuItem(
+            value: 'Highest Rating',
+            label: 'Highest Rating',
+            isSelected: current == 'Highest Rating',
+          ),
+          _buildPopupMenuItem(
+            value: 'Fastest Delivery',
+            label: 'Fastest Delivery',
+            isSelected: current == 'Fastest Delivery',
+          ),
+          _buildPopupMenuItem(
+            value: 'Most Recent',
+            label: 'Most Recent',
+            isSelected: current == 'Most Recent',
+          ),
+        ];
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: AppColors.inputBorder),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.tune, size: 14, color: AppColors.textSecondary),
+            const SizedBox(width: 6),
+            const Text(
+              'Sort: ',
+              style: TextStyle(
+                fontSize: 11,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            Text(
+              controller.bidSortBy.value,
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(width: 4),
+            const Icon(
+              Icons.keyboard_arrow_down,
+              size: 14,
+              color: AppColors.textSecondary,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  PopupMenuItem<String> _buildPopupMenuItem({
+    required String value,
+    required String label,
+    required bool isSelected,
+  }) {
+    return PopupMenuItem<String>(
+      value: value,
+      height: 38,
+      child: Row(
+        children: [
+          Icon(
+            isSelected ? Icons.check : null,
+            size: 16,
+            color: const Color(0xFF2563EB),
+          ),
+          if (!isSelected) const SizedBox(width: 16),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                color: isSelected ? const Color(0xFF2563EB) : AppColors.textPrimary,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildBidCard({
@@ -1064,6 +1336,12 @@ class FreightRequestDetailsView extends GetView<FreightLoadsController> {
     final isRevisionRequested =
         status.toLowerCase() == 'resubmit_requested' ||
         status.toLowerCase() == 'revision_requested';
+    final isPendingBid = bidAmount.toLowerCase() == 'pending' ||
+        bidAmount == '-' ||
+        bidAmount == '—' ||
+        status.toLowerCase() == 'pending' ||
+        status.toLowerCase() == 'invited' ||
+        status.toLowerCase() == 'bidding_sent';
 
     return Container(
       width: double.infinity,
@@ -1157,7 +1435,9 @@ class FreightRequestDetailsView extends GetView<FreightLoadsController> {
                               color: AppColors.textSecondary,
                             ),
                           ),
-                        if (transitTime.isNotEmpty)
+                        if (transitTime.trim().isNotEmpty &&
+                            transitTime.trim() != '-' &&
+                            transitTime.trim() != '—')
                           Text(
                             '• $transitTime',
                             style: const TextStyle(
@@ -1189,12 +1469,14 @@ class FreightRequestDetailsView extends GetView<FreightLoadsController> {
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
-                      color: isRankOne
+                      color: (isRankOne || bidAmount.toLowerCase() == 'pending')
                           ? const Color(0xFF16A34A)
                           : AppColors.textPrimary,
                     ),
                   ),
-                  if (bidSubtitle.isNotEmpty) ...[
+                  if (bidSubtitle.isNotEmpty &&
+                      bidAmount.toLowerCase() != 'pending' &&
+                      bidAmount != '-') ...[
                     const SizedBox(height: 2),
                     Text(
                       bidSubtitle,
@@ -1211,43 +1493,45 @@ class FreightRequestDetailsView extends GetView<FreightLoadsController> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
 
-          // Carrier Notes Container
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: isRankOne ? Colors.white : const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: isRankOne
-                    ? const Color(0xFFDCFCE7)
-                    : AppColors.inputBorder,
+          // Carrier Notes Container (only show if notes exist and not '-' or '—')
+          if (notes.trim().isNotEmpty && notes.trim() != '—' && notes.trim() != '-') ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: isRankOne ? Colors.white : const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: isRankOne
+                      ? const Color(0xFFDCFCE7)
+                      : AppColors.inputBorder,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Carrier Notes:',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    notes,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ],
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Carrier Notes:',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  notes,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          ],
 
           // Revision Requested Banner (if applicable)
           if (isRevisionRequested)
@@ -1308,7 +1592,7 @@ class FreightRequestDetailsView extends GetView<FreightLoadsController> {
               ),
             ),
 
-          if (isAwarded || !isRevisionRequested)
+          if (isAwarded || (!isRevisionRequested && !isPendingBid))
             const SizedBox(height: 12),
           if (isAwarded)
             Container(
@@ -1340,7 +1624,7 @@ class FreightRequestDetailsView extends GetView<FreightLoadsController> {
                 ],
               ),
             )
-          else if (!isRevisionRequested)
+          else if (!isRevisionRequested && !isPendingBid)
             Row(
               children: [
                 ElevatedButton.icon(

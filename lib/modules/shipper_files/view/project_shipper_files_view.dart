@@ -5,10 +5,19 @@ import '../../../app/widgets/common_loader.dart';
 import '../../../app/widgets/common_pagination.dart';
 import '../../home/widgets/app_drawer.dart';
 import '../../home/widgets/dashboard_app_bar.dart';
+import '../binding/shipper_files_binding.dart';
 import '../controller/shipper_files_controller.dart';
 
 class ProjectShipperFilesView extends GetView<ShipperFilesController> {
   const ProjectShipperFilesView({super.key});
+
+  @override
+  ShipperFilesController get controller {
+    if (!Get.isRegistered<ShipperFilesController>()) {
+      ShipperFilesBinding().dependencies();
+    }
+    return super.controller;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -659,7 +668,13 @@ class ProjectShipperFilesView extends GetView<ShipperFilesController> {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.inputBorder),
           ),
-          child: Column(
+          child: LayoutBuilder(
+            builder: (context, tableConstraints) {
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width: tableConstraints.maxWidth < 1000 ? 1000 : tableConstraints.maxWidth,
+                  child: Column(
             children: [
               // Table Header
               Container(
@@ -858,6 +873,10 @@ class ProjectShipperFilesView extends GetView<ShipperFilesController> {
                 },
               ),
             ],
+                  ),
+                ),
+              );
+            }
           ),
         );
       });

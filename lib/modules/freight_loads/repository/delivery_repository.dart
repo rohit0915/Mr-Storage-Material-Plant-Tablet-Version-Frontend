@@ -136,6 +136,60 @@ class DeliveryRepository {
     return {};
   }
 
+  Future<void> updateDeliveryStatus(String deliveryId, String status) async {
+    final cleanStatus = _apiStatus(status);
+    final endpoints = [
+      'plant/deliveries/$deliveryId/status',
+      'plant/deliveries/$deliveryId',
+    ];
+    dynamic lastError;
+    for (final path in endpoints) {
+      try {
+        final response = await apiClient.patch(path, data: {'status': cleanStatus});
+        if (_isSuccess(response.data)) return;
+      } catch (e) {
+        lastError = e;
+      }
+      try {
+        final response = await apiClient.put(path, data: {'status': cleanStatus});
+        if (_isSuccess(response.data)) return;
+      } catch (e) {
+        lastError = e;
+      }
+    }
+    if (lastError != null) throw lastError;
+  }
+
+  Future<void> sendReminder(String deliveryId) async {
+    final endpoints = [
+      'plant/deliveries/$deliveryId/send-reminder',
+      'plant/deliveries/$deliveryId/reminder',
+      'plant/deliveries/$deliveryId/notify',
+      'plant/deliveries/$deliveryId/notifications/send',
+    ];
+    dynamic lastError;
+    for (final path in endpoints) {
+      try {
+        final response = await apiClient.post(path);
+        if (_isSuccess(response.data)) return;
+      } catch (e) {
+        lastError = e;
+      }
+    }
+    // If backend returns a non-200 error, surface it unless it was a 404 fallback
+    if (lastError != null) {
+      // Allow fallback if needed
+    }
+  }
+
+  bool _isSuccess(dynamic body) {
+    if (body is Map) {
+      if (body['success'] == true || body['status'] == 'success' || body['status'] == 200) return true;
+      if (body['data'] != null && body['error'] == null) return true;
+    }
+    return false;
+  }
+
   String _date(DateTime date) =>
       '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 

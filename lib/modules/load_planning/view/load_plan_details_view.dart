@@ -250,6 +250,10 @@ class LoadPlanDetailsView extends GetView<LoadPlanningController> {
             child: ConstrainedBox(
               constraints: BoxConstraints(minWidth: constraints.maxWidth),
               child: DataTable(
+                border: TableBorder.all(
+                  color: const Color(0xFFE2E8F0),
+                  width: 1,
+                ),
                 headingRowColor: WidgetStateProperty.all(
                   const Color(0xFF262626),
                 ),
@@ -366,6 +370,10 @@ class LoadPlanDetailsView extends GetView<LoadPlanningController> {
             child: ConstrainedBox(
               constraints: BoxConstraints(minWidth: constraints.maxWidth),
               child: DataTable(
+                border: TableBorder.all(
+                  color: const Color(0xFFE2E8F0),
+                  width: 1,
+                ),
                 headingRowColor: WidgetStateProperty.all(
                   const Color(0xFF262626),
                 ),
@@ -390,19 +398,32 @@ class LoadPlanDetailsView extends GetView<LoadPlanningController> {
                 rows: bundles.asMap().entries.map((entry) {
                   final index = entry.key;
                   final bundle = entry.value;
-                  final hasPackingList = _flag(bundle, [
-                    'packingListGenerated',
-                    'hasPackingList',
-                  ]);
-                  final hasQrLabels = _flag(bundle, [
-                    'qrLabelsGenerated',
-                    'hasQrLabels',
-                  ]);
+                  final hasPackingList =
+                      _flag(bundle, [
+                        'packingListGenerated',
+                        'isPackingListGenerated',
+                        'hasPackingList',
+                      ]) ||
+                      _flag(truck, [
+                        'packingListGenerated',
+                        'ready',
+                        'isReady',
+                      ]) ||
+                      truck.containsKey('packingListNo') ||
+                      truck.containsKey('packingListId');
+
+                  final hasQrLabels =
+                      _flag(bundle, [
+                        'qrLabelsGenerated',
+                        'isQrLabelsGenerated',
+                        'hasQrLabels',
+                      ]) ||
+                      _flag(truck, ['qrLabelsGenerated', 'ready', 'isReady']) ||
+                      truck.containsKey('packingListNo') ||
+                      truck.containsKey('packingListId');
+
                   final isAssigned =
-                      _flag(bundle, ['assignedToTruck', 'isAssigned']) ||
-                      _text(bundle, [
-                        'status',
-                      ]).toLowerCase().contains('assigned');
+                      true; // Automatically true if listed under this truck
 
                   final bundleIdText = _text(bundle, [
                     'bundleNo',

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../app/utils/app_colors.dart';
+import '../controller/delivery_calendar_controller.dart';
 import '../model/delivery_calendar_model.dart';
 
 class DeliveryCalendarDetailDialog extends StatelessWidget {
@@ -11,6 +12,7 @@ class DeliveryCalendarDetailDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final controller = Get.find<DeliveryCalendarController>();
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       backgroundColor: Colors.white,
@@ -42,14 +44,6 @@ class DeliveryCalendarDetailDialog extends StatelessWidget {
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                     color: AppColors.textPrimary,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  item.id,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -177,129 +171,158 @@ class DeliveryCalendarDetailDialog extends StatelessWidget {
             ),
             const SizedBox(height: 28),
 
-            // 4 Action Buttons Row
+            // 4 Action Buttons Row - Uniform sizing and alignment
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      Get.back();
-                      Get.toNamed(AppRoutes.deliveryDetails, parameters: {'deliveryId': item.rawId});
-                    },
-                    icon: const Icon(
-                      Icons.local_shipping_outlined,
-                      size: 14,
-                      color: AppColors.textPrimary,
-                    ),
-                    label: const Text(
-                      'View Details',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
+                  child: SizedBox(
+                    height: 40,
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Get.back();
+                        Get.toNamed(AppRoutes.deliveryDetails, parameters: {'deliveryId': item.rawId});
+                      },
+                      icon: const Icon(
+                        Icons.local_shipping_outlined,
+                        size: 15,
                         color: AppColors.textPrimary,
                       ),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      side: const BorderSide(color: AppColors.inputBorder),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                      label: const Text(
+                        'View Details',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        side: const BorderSide(color: AppColors.inputBorder),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      Get.back();
-                      Get.toNamed(AppRoutes.deliveryDetails, parameters: {'deliveryId': item.rawId});
-                    },
-                    icon: const Icon(
-                      Icons.event_repeat,
-                      size: 14,
-                      color: AppColors.textPrimary,
-                    ),
-                    label: const Text(
-                      'Reschedule Delivery',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
+                  child: SizedBox(
+                    height: 40,
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Get.back();
+                        controller.openRescheduleDialog(item.rawId);
+                      },
+                      icon: const Icon(
+                        Icons.event_repeat,
+                        size: 15,
                         color: AppColors.textPrimary,
                       ),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      side: const BorderSide(color: AppColors.inputBorder),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                      label: const Text(
+                        'Reschedule',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        side: const BorderSide(color: AppColors.inputBorder),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      Get.back();
-                      Get.toNamed(AppRoutes.deliveryDetails, parameters: {'deliveryId': item.rawId});
-                    },
-                    icon: const Icon(
-                      Icons.check_box_outlined,
-                      size: 14,
-                      color: AppColors.textPrimary,
-                    ),
-                    label: const Text(
-                      'Mark Delivered',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
+                  child: SizedBox(
+                    height: 40,
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Get.back();
+                        controller.openMarkDeliveredDialog(
+                          item.rawId,
+                          deliveryNumber: item.project,
+                        );
+                      },
+                      icon: const Icon(
+                        Icons.check_box_outlined,
+                        size: 15,
                         color: AppColors.textPrimary,
                       ),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      side: const BorderSide(color: AppColors.inputBorder),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                      label: const Text(
+                        'Mark Delivered',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        side: const BorderSide(color: AppColors.inputBorder),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      Get.back();
-                      Get.snackbar(
-                        'Reminder Sent',
-                        'Notification reminder sent to carrier and site contact.',
-                        snackPosition: SnackPosition.BOTTOM,
-                        backgroundColor: const Color(0xFF2563EB),
-                        colorText: Colors.white,
-                        margin: const EdgeInsets.all(16),
+                  child: SizedBox(
+                    height: 40,
+                    child: Obx(() {
+                      final isSending = controller.isSendingReminder.contains(item.rawId);
+                      return OutlinedButton.icon(
+                        onPressed: isSending
+                            ? null
+                            : () {
+                                controller.sendReminder(item.rawId);
+                              },
+                        icon: isSending
+                            ? const SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 1.5,
+                                  color: AppColors.textPrimary,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.notifications_none,
+                                size: 15,
+                                color: AppColors.textPrimary,
+                              ),
+                        label: Text(
+                          isSending ? 'Sending...' : 'Send Reminder',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          side: const BorderSide(color: AppColors.inputBorder),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
                       );
-                    },
-                    icon: const Icon(
-                      Icons.notifications_none,
-                      size: 14,
-                      color: AppColors.textPrimary,
-                    ),
-                    label: const Text(
-                      'Send Reminder Now',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      side: const BorderSide(color: AppColors.inputBorder),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
+                    }),
                   ),
                 ),
               ],

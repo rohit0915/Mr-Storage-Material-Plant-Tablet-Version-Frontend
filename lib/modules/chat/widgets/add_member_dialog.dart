@@ -6,6 +6,11 @@ class AddMemberDialog extends StatelessWidget {
   Widget build(BuildContext context) => AlertDialog(
     title: const Text('Group members'),
     content: const Text('Group membership is managed by your administrator.'),
-    actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close'))],
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Close'),
+      ),
+    ],
   );
 }

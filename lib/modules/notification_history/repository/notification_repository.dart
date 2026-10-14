@@ -62,6 +62,30 @@ class NotificationRepository {
   Future<void> delete(String id) async => _check(
     (await apiClient.delete(ApiEndpoints.notificationDelete(id))).data,
   );
+
+  Future<void> resendNotification(String id, {Map<String, dynamic>? data}) async {
+    final endpoints = [
+      'plant/notification-details/$id/resend',
+      'plant/notifications/$id/resend',
+      'plant/notification/$id/resend',
+      'plant/notifications/resend',
+    ];
+    for (final path in endpoints) {
+      try {
+        final response = await apiClient.post(path, data: {'id': id, ...?data});
+        if (_isSuccess(response.data)) return;
+      } catch (_) {}
+    }
+  }
+
+  bool _isSuccess(dynamic body) {
+    if (body is Map) {
+      if (body['success'] == true || body['status'] == 'success' || body['status'] == 200) return true;
+      if (body['data'] != null && body['error'] == null) return true;
+    }
+    return false;
+  }
+
   void _check(dynamic body) {
     if (body is Map && body['success'] == false) {
       throw Exception(body['message'] ?? 'Notification action failed.');

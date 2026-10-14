@@ -27,6 +27,44 @@ class LoginController extends GetxController {
     super.onInit();
     emailController.addListener(_validateForm);
     passwordController.addListener(_validateForm);
+    _loadSavedCredentials();
+  }
+
+  @override
+  void onReady() {
+    super.onReady();
+    _checkAutoLogin();
+  }
+
+  void _loadSavedCredentials() {
+    if (Get.isRegistered<SharedPrefService>()) {
+      final prefService = Get.find<SharedPrefService>();
+      final isRemember = prefService.getRememberMe();
+      rememberMe.value = isRemember;
+      if (isRemember) {
+        final email = prefService.getSavedEmail();
+        final password = prefService.getSavedPassword();
+        if (email != null && email.isNotEmpty) {
+          emailController.text = email;
+        }
+        if (password != null && password.isNotEmpty) {
+          passwordController.text = password;
+        }
+        _validateForm();
+      }
+    }
+  }
+
+  void _checkAutoLogin() {
+    final manualLogout =
+        Get.arguments is Map && Get.arguments['manualLogout'] == true;
+    if (!manualLogout &&
+        rememberMe.value &&
+        isFormValid.value &&
+        emailController.text.isNotEmpty &&
+        passwordController.text.isNotEmpty) {
+      login();
+    }
   }
 
   void _validateForm() {
@@ -37,9 +75,15 @@ class LoginController extends GetxController {
     isFormValid.value = emailValid && passwordController.text.isNotEmpty;
   }
 
-  void toggleRememberMe(bool? value) {
+  Future<void> toggleRememberMe(bool? value) async {
     if (value != null) {
       rememberMe.value = value;
+      if (Get.isRegistered<SharedPrefService>()) {
+        await Get.find<SharedPrefService>().setRememberMe(value);
+        if (!value) {
+          await Get.find<SharedPrefService>().clearSavedCredentials();
+        }
+      }
     }
   }
 
@@ -81,6 +125,16 @@ class LoginController extends GetxController {
           }
           await prefService.setIsLoggedIn(true);
           await prefService.setUserData(jsonEncode(userObj));
+
+          if (rememberMe.value) {
+            await prefService.saveCredentials(
+              email: emailController.text.trim(),
+              password: passwordController.text,
+              remember: true,
+            );
+          } else {
+            await prefService.clearSavedCredentials();
+          }
         }
 
         CommonSnackbar.showSuccess(

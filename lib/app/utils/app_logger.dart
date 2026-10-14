@@ -27,10 +27,10 @@ class AppLogger {
 
     final formattedStr = logEntry.toString();
 
-    // Log to console / developer output
-    if (kDebugMode) {
-      print(formattedStr);
-    } else {
+    // Log to console / developer output (guaranteed to output in Web console.log and terminal)
+    // ignore: avoid_print
+    print(formattedStr);
+    if (!kIsWeb) {
       developer.log(formattedStr, name: 'SteelBuildingApp');
     }
 

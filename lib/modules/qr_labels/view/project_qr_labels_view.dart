@@ -114,30 +114,33 @@ class ProjectQrLabelsView extends GetView<QrLabelsController> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Obx(
-              () => Text(
-                '${controller.selectedProjectName.value} - QR Labels',
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Obx(
+                () => Text(
+                  '${controller.selectedProjectName.value} - QR Labels',
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Generate, manage, and print QR labels for bundles and pallets to enable tracking and\nverification across plant and field operations.',
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-                height: 1.4,
+              const SizedBox(height: 4),
+              const Text(
+                'Generate, manage, and print QR labels for bundles and pallets to enable tracking and verification across plant and field operations.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textSecondary,
+                  height: 1.4,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
+        const SizedBox(width: 16),
         OutlinedButton.icon(
           onPressed: controller.exportVisibleData,
           icon: const Icon(
@@ -321,95 +324,108 @@ class ProjectQrLabelsView extends GetView<QrLabelsController> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.inputBorder),
       ),
-      child: Obx(() {
-        if (controller.showingBundlesView.value) {
-          return _buildBundlesQrTable();
-        }
-        return _buildPackingListsQrTable(context);
-      }),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final minWidth = 720.0;
+          final tableWidth =
+              constraints.maxWidth < minWidth ? minWidth : constraints.maxWidth;
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(
+              width: tableWidth,
+              child: Obx(() {
+                if (controller.showingBundlesView.value) {
+                  return _buildBundlesQrTable();
+                }
+                return _buildPackingListsQrTable(context);
+              }),
+            ),
+          );
+        },
+      ),
     );
   }
 
   Widget _buildPackingListsQrTable(BuildContext context) {
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: const [
-              SizedBox(width: 32),
-              SizedBox(width: 12),
-              Expanded(
-                flex: 2,
-                child: Text(
-                  'Packing ID',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
+        Container(
+          decoration: const BoxDecoration(
+            color: Color(0xFFF8FAFC),
+            border: Border(bottom: BorderSide(color: AppColors.divider)),
+          ),
+          child: IntrinsicHeight(
+            child: Row(
+              children: [
+                _buildGridTh(
+                  width: 44,
+                  child: Center(
+                    child: Obx(() => Checkbox(
+                          value: controller.visiblePacking.isNotEmpty &&
+                              controller.visiblePacking
+                                  .every((item) => item.isSelected),
+                          onChanged: (val) =>
+                              controller.toggleSelectAllPacking(val),
+                          activeColor: const Color(0xFF6366F1),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(4)),
+                        )),
                   ),
                 ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Text(
-                  'Load ID',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Text(
-                  'Truck',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Text(
-                  'Bundles',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Text(
-                  'Weight',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Text(
-                  'Status',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
-              SizedBox(width: 290),
-            ],
+                _buildGridTh(
+                    flex: 2,
+                    child: const Text('Packing ID',
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary))),
+                _buildGridTh(
+                    flex: 2,
+                    child: const Text('Load ID',
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary))),
+                _buildGridTh(
+                    flex: 2,
+                    child: const Text('Truck',
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary))),
+                _buildGridTh(
+                    flex: 1,
+                    child: const Text('Bundles',
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary))),
+                _buildGridTh(
+                    flex: 2,
+                    child: const Text('Weight',
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary))),
+                _buildGridTh(
+                    flex: 2,
+                    child: const Text('Status',
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary))),
+                _buildGridTh(
+                    flex: 3,
+                    isLast: true,
+                    child: const Text('Actions',
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary))),
+              ],
+            ),
           ),
         ),
-        const Divider(height: 1, color: AppColors.divider),
         Obx(() {
           return ListView.separated(
             shrinkWrap: true,
@@ -419,159 +435,100 @@ class ProjectQrLabelsView extends GetView<QrLabelsController> {
                 const Divider(height: 1, color: AppColors.divider),
             itemBuilder: (context, index) {
               final item = controller.visiblePacking[index];
-              return Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
+              return IntrinsicHeight(
                 child: Row(
                   children: [
-                    SizedBox(
-                      width: 32,
-                      child: Checkbox(
-                        value: item.isSelected,
-                        onChanged: (val) {
-                          item.isSelected = val ?? false;
-                          controller.packingListItems.refresh();
-                        },
-                        activeColor: const Color(0xFF6366F1),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(4),
+                    _buildGridTd(
+                      width: 44,
+                      child: Center(
+                        child: Checkbox(
+                          value: item.isSelected,
+                          onChanged: (val) {
+                            item.isSelected = val ?? false;
+                            controller.packingListItems.refresh();
+                          },
+                          activeColor: const Color(0xFF6366F1),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(4)),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        item.packingId,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        item.loadId,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        item.truck,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        '${item.bundlesCount}',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        item.weight,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEFF6FF),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          item.status,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF2563EB),
-                          ),
-                        ),
-                      ),
-                    ),
-                    SizedBox(
-                      width: 290,
+                    _buildGridTd(
+                        flex: 2,
+                        child: Text(item.packingId,
+                            style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.textPrimary))),
+                    _buildGridTd(
+                        flex: 2,
+                        child: Text(item.loadId,
+                            style: const TextStyle(
+                                fontSize: 13, color: AppColors.textSecondary))),
+                    _buildGridTd(
+                        flex: 2,
+                        child: Text(item.truck,
+                            style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.textPrimary))),
+                    _buildGridTd(
+                        flex: 1,
+                        child: Text('${item.bundlesCount}',
+                            style: const TextStyle(
+                                fontSize: 13, color: AppColors.textSecondary))),
+                    _buildGridTd(
+                        flex: 2,
+                        child: Text(item.weight,
+                            style: const TextStyle(
+                                fontSize: 13, color: AppColors.textSecondary))),
+                    _buildGridTd(
+                        flex: 2,
+                        child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: _buildStatusBadge(item.status))),
+                    _buildGridTd(
+                      flex: 3,
+                      isLast: true,
                       child: Row(
                         children: [
                           ElevatedButton.icon(
                             onPressed: () =>
                                 _showFullQrModalDialog(context, item),
-                            icon: const Icon(
-                              Icons.qr_code_2_rounded,
-                              size: 14,
-                              color: Colors.white,
-                            ),
-                            label: const Text(
-                              'View QR',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
+                            icon: const Icon(Icons.qr_code_2_rounded,
+                                size: 14, color: Colors.white),
+                            label: const Text('View QR',
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white)),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFF6366F1),
                               minimumSize: Size.zero,
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 8,
-                              ),
+                                  horizontal: 10, vertical: 8),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(6),
-                              ),
+                                  borderRadius: BorderRadius.circular(6)),
                             ),
                           ),
                           const SizedBox(width: 8),
                           ElevatedButton(
-                            onPressed: () {
-                              controller.openBundles(item);
-                            },
+                            onPressed: () => controller.openBundles(item),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFF06B6D4),
                               minimumSize: Size.zero,
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 8,
-                              ),
+                                  horizontal: 10, vertical: 8),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(6),
-                              ),
+                                  borderRadius: BorderRadius.circular(6)),
                             ),
-                            child: const Text(
-                              'View Bundles',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
+                            child: const Text('View Bundles',
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white)),
                           ),
                         ],
                       ),
@@ -590,127 +547,107 @@ class ProjectQrLabelsView extends GetView<QrLabelsController> {
     return Column(
       children: [
         // Header Row
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 32,
-                child: Checkbox(
-                  value:
-                      controller.bundleLabelsList.isNotEmpty &&
-                      controller.bundleLabelsList.every(
-                        (item) => item.isSelected,
-                      ),
-                  onChanged: (val) => controller.toggleSelectAllBundles(val),
-                  activeColor: const Color(0xFF6366F1),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(4),
+        Container(
+          decoration: const BoxDecoration(
+            color: Color(0xFFF8FAFC),
+            border: Border(bottom: BorderSide(color: AppColors.divider)),
+          ),
+          child: IntrinsicHeight(
+            child: Row(
+              children: [
+                _buildGridTh(
+                  width: 44,
+                  child: Center(
+                    child: Obx(() => Checkbox(
+                          value: controller.bundleLabelsList.isNotEmpty &&
+                              controller.bundleLabelsList
+                                  .every((item) => item.isSelected),
+                          onChanged: (val) =>
+                              controller.toggleSelectAllBundles(val),
+                          activeColor: const Color(0xFF6366F1),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(4)),
+                        )),
                   ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              const Expanded(
-                flex: 2,
-                child: Text(
-                  'Bundle ID',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
+                _buildGridTh(
+                    flex: 2,
+                    child: const Text('Bundle ID',
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary))),
+                _buildGridTh(
+                    flex: 2,
+                    child: const Text('Load ID',
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary))),
+                _buildGridTh(
+                  flex: 2,
+                  child: Row(
+                    children: const [
+                      Text('Parts',
+                          style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.textPrimary)),
+                      SizedBox(width: 4),
+                      Icon(Icons.swap_vert,
+                          size: 14, color: AppColors.textSecondary),
+                    ],
                   ),
                 ),
-              ),
-              const Expanded(
-                flex: 2,
-                child: Text(
-                  'Load ID',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
+                _buildGridTh(
+                  flex: 2,
+                  child: Row(
+                    children: const [
+                      Text('Weight',
+                          style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.textPrimary)),
+                      SizedBox(width: 4),
+                      Icon(Icons.swap_vert,
+                          size: 14, color: AppColors.textSecondary),
+                    ],
                   ),
                 ),
-              ),
-              const Expanded(
-                flex: 2,
-                child: Row(
-                  children: [
-                    Text(
-                      'Parts',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    SizedBox(width: 4),
-                    Icon(
-                      Icons.swap_vert,
-                      size: 14,
-                      color: AppColors.textSecondary,
-                    ),
-                  ],
-                ),
-              ),
-              const Expanded(
-                flex: 2,
-                child: Row(
-                  children: [
-                    Text(
-                      'Weight',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    SizedBox(width: 4),
-                    Icon(
-                      Icons.swap_vert,
-                      size: 14,
-                      color: AppColors.textSecondary,
-                    ),
-                  ],
-                ),
-              ),
-              const Expanded(
-                flex: 2,
-                child: Row(
-                  children: [
-                    Text(
-                      'Length',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    SizedBox(width: 4),
-                    Icon(
-                      Icons.swap_vert,
-                      size: 14,
-                      color: AppColors.textSecondary,
-                    ),
-                  ],
-                ),
-              ),
-              const Expanded(
-                flex: 2,
-                child: Text(
-                  'Status',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
+                _buildGridTh(
+                  flex: 2,
+                  child: Row(
+                    children: const [
+                      Text('Length',
+                          style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.textPrimary)),
+                      SizedBox(width: 4),
+                      Icon(Icons.swap_vert,
+                          size: 14, color: AppColors.textSecondary),
+                    ],
                   ),
                 ),
-              ),
-              const SizedBox(width: 170), // Actions Column width
-            ],
+                _buildGridTh(
+                    flex: 2,
+                    child: const Text('Status',
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary))),
+                _buildGridTh(
+                    flex: 3,
+                    isLast: true,
+                    child: const Text('Actions',
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary))),
+              ],
+            ),
           ),
         ),
-        const Divider(height: 1, color: AppColors.divider),
 
         // Data Rows
         Obx(() {
@@ -722,116 +659,77 @@ class ProjectQrLabelsView extends GetView<QrLabelsController> {
                 const Divider(height: 1, color: AppColors.divider),
             itemBuilder: (context, index) {
               final item = controller.visibleBundles[index];
-              return Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
+              return IntrinsicHeight(
                 child: Row(
                   children: [
-                    SizedBox(
-                      width: 32,
-                      child: Checkbox(
-                        value: item.isSelected,
-                        onChanged: (val) => controller.toggleSelectBundle(
-                          controller.bundleLabelsList.indexOf(item),
-                          val,
-                        ),
-                        activeColor: const Color(0xFF6366F1),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        item.bundleId,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textSecondary,
+                    _buildGridTd(
+                      width: 44,
+                      child: Center(
+                        child: Checkbox(
+                          value: item.isSelected,
+                          onChanged: (val) => controller.toggleSelectBundle(
+                              controller.bundleLabelsList.indexOf(item), val),
+                          activeColor: const Color(0xFF6366F1),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(4)),
                         ),
                       ),
                     ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        item.loadId,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        item.parts,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        item.weight,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        item.length,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: _buildStatusBadge(item.status),
-                      ),
-                    ),
-
-                    // Action Buttons (View & Print)
-                    SizedBox(
-                      width: 170,
+                    _buildGridTd(
+                        flex: 2,
+                        child: Text(item.bundleId,
+                            style: const TextStyle(
+                                fontSize: 13, color: AppColors.textSecondary))),
+                    _buildGridTd(
+                        flex: 2,
+                        child: Text(item.loadId,
+                            style: const TextStyle(
+                                fontSize: 13, color: AppColors.textSecondary))),
+                    _buildGridTd(
+                        flex: 2,
+                        child: Text(item.parts,
+                            style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.textPrimary))),
+                    _buildGridTd(
+                        flex: 2,
+                        child: Text(item.weight,
+                            style: const TextStyle(
+                                fontSize: 13, color: AppColors.textSecondary))),
+                    _buildGridTd(
+                        flex: 2,
+                        child: Text(item.length,
+                            style: const TextStyle(
+                                fontSize: 13, color: AppColors.textSecondary))),
+                    _buildGridTd(
+                        flex: 2,
+                        child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: _buildStatusBadge(item.status))),
+                    _buildGridTd(
+                      flex: 3,
+                      isLast: true,
                       child: Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
                         children: [
                           ElevatedButton(
-                            onPressed: () => controller.showQrCodeDialog(item),
+                            onPressed: () =>
+                                controller.showQrCodeDialog(item),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFF3B82F6),
                               elevation: 0,
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 8,
-                              ),
+                                  horizontal: 10, vertical: 8),
                               minimumSize: Size.zero,
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(6),
-                              ),
+                                  borderRadius: BorderRadius.circular(6)),
                             ),
-                            child: const Text(
-                              'View',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                              ),
-                            ),
+                            child: const Text('View',
+                                style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white)),
                           ),
                           const SizedBox(width: 8),
                           ElevatedButton(
@@ -840,23 +738,17 @@ class ProjectQrLabelsView extends GetView<QrLabelsController> {
                               backgroundColor: const Color(0xFF00B5AD),
                               elevation: 0,
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 8,
-                              ),
+                                  horizontal: 10, vertical: 8),
                               minimumSize: Size.zero,
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(6),
-                              ),
+                                  borderRadius: BorderRadius.circular(6)),
                             ),
-                            child: const Text(
-                              'Print',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                              ),
-                            ),
+                            child: const Text('Print',
+                                style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white)),
                           ),
                         ],
                       ),
@@ -871,12 +763,38 @@ class ProjectQrLabelsView extends GetView<QrLabelsController> {
     );
   }
 
-  Widget _buildStatusBadge(String status) {
-    final isPrinted = status == 'Printed';
+  String _formatStatusText(String rawStatus) {
+    if (rawStatus.isEmpty) return 'Generated';
+    final s = rawStatus.trim().toLowerCase();
+    if (s == 'assigned_to_truck' || s == 'generated' || s == 'created' || s == 'pending') {
+      return 'Generated';
+    }
+    return rawStatus
+        .split('_')
+        .map((w) => w.isNotEmpty ? '${w[0].toUpperCase()}${w.substring(1)}' : '')
+        .join(' ');
+  }
+
+  Widget _buildStatusBadge(String rawStatus) {
+    final displayStatus = _formatStatusText(rawStatus);
+    final isPrinted = displayStatus.toLowerCase() == 'printed';
+    final isGenerated = displayStatus.toLowerCase() == 'generated';
+
+    final bgColor = isPrinted
+        ? const Color(0xFFDCFCE7)
+        : isGenerated
+            ? const Color(0xFFE0F2FE)
+            : const Color(0xFFF3F4F6);
+    final textColor = isPrinted
+        ? const Color(0xFF166534)
+        : isGenerated
+            ? const Color(0xFF0369A1)
+            : const Color(0xFF374151);
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: isPrinted ? const Color(0xFFDCFCE7) : const Color(0xFFE0F2FE),
+        color: bgColor,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -884,24 +802,24 @@ class ProjectQrLabelsView extends GetView<QrLabelsController> {
         children: [
           Flexible(
             child: Text(
-              status,
+              displayStatus,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: isPrinted
-                    ? const Color(0xFF166534)
-                    : const Color(0xFF0369A1),
+                color: textColor,
               ),
             ),
           ),
           const SizedBox(width: 4),
           Icon(
-            isPrinted ? Icons.check_circle_outline : Icons.adjust,
+            isPrinted
+                ? Icons.check_circle_outline
+                : isGenerated
+                    ? Icons.cancel_outlined
+                    : Icons.adjust,
             size: 12,
-            color: isPrinted
-                ? const Color(0xFF166534)
-                : const Color(0xFF0369A1),
+            color: textColor,
           ),
         ],
       ),
@@ -1362,5 +1280,39 @@ class ProjectQrLabelsView extends GetView<QrLabelsController> {
         ],
       ),
     );
+  }
+
+  Widget _buildGridTh({
+    double? width,
+    int? flex,
+    required Widget child,
+    bool isLast = false,
+  }) {
+    final content = Container(
+      width: width,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      child: child,
+    );
+    if (flex != null) {
+      return Expanded(flex: flex, child: content);
+    }
+    return content;
+  }
+
+  Widget _buildGridTd({
+    double? width,
+    int? flex,
+    required Widget child,
+    bool isLast = false,
+  }) {
+    final content = Container(
+      width: width,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      child: child,
+    );
+    if (flex != null) {
+      return Expanded(flex: flex, child: content);
+    }
+    return content;
   }
 }

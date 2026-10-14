@@ -67,6 +67,73 @@ class SharedPrefService extends GetxService {
     return await _prefs.clear();
   }
 
+  // Remember Me & Saved Credentials
+  static const String rememberMeKey = 'REMEMBER_ME_KEY';
+  static const String savedEmailKey = 'SAVED_EMAIL_KEY';
+  static const String savedPasswordKey = 'SAVED_PASSWORD_KEY';
+
+  Future<bool> setRememberMe(bool remember) async {
+    return await _prefs.setBool(rememberMeKey, remember);
+  }
+
+  bool getRememberMe() {
+    return _prefs.getBool(rememberMeKey) ?? true;
+  }
+
+  Future<bool> setSavedEmail(String email) async {
+    return await _prefs.setString(savedEmailKey, email);
+  }
+
+  String? getSavedEmail() {
+    return _prefs.getString(savedEmailKey);
+  }
+
+  Future<bool> setSavedPassword(String password) async {
+    return await _prefs.setString(savedPasswordKey, password);
+  }
+
+  String? getSavedPassword() {
+    return _prefs.getString(savedPasswordKey);
+  }
+
+  Future<void> saveCredentials({
+    required String email,
+    required String password,
+    required bool remember,
+  }) async {
+    await setRememberMe(remember);
+    if (remember) {
+      await setSavedEmail(email);
+      await setSavedPassword(password);
+    } else {
+      await clearSavedCredentials();
+    }
+  }
+
+  Future<void> clearSavedCredentials() async {
+    await _prefs.remove(savedEmailKey);
+    await _prefs.remove(savedPasswordKey);
+    await _prefs.setBool(rememberMeKey, false);
+  }
+
+  // Dashboard Cache
+  static const String _dashboardCachePrefix = 'CACHED_DASHBOARD_DATA_';
+
+  Future<bool> setCachedDashboardData(String filter, String jsonString) async {
+    return await _prefs.setString('$_dashboardCachePrefix$filter', jsonString);
+  }
+
+  String? getCachedDashboardData(String filter) {
+    return _prefs.getString('$_dashboardCachePrefix$filter');
+  }
+
+  Future<void> clearDashboardCache() async {
+    final keys = _prefs.getKeys().where((k) => k.startsWith(_dashboardCachePrefix)).toList();
+    for (final k in keys) {
+      await _prefs.remove(k);
+    }
+  }
+
   // Shipper Request ID
   static const String _lastShipperRequestIdKey = 'last_shipper_request_id';
 
@@ -78,3 +145,4 @@ class SharedPrefService extends GetxService {
     return _prefs.getString(_lastShipperRequestIdKey);
   }
 }
+

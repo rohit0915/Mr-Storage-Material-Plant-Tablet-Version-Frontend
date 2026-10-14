@@ -355,13 +355,13 @@ class ProjectDetailsController extends GetxController {
   Future<void> downloadInvoicesPdf() async {
     try {
       final bytes = await _invoicePdf();
-      await FileExportService.savePdf(
+      final savedPath = await FileExportService.savePdf(
         fileName: 'invoices_${projectId.isEmpty ? 'project' : projectId}',
         bytes: bytes,
       );
       CommonSnackbar.showSuccess(
         title: 'Download complete',
-        message: 'Invoice PDF was downloaded.',
+        message: 'Saved: $savedPath',
       );
     } catch (error) {
       CommonSnackbar.showError(
@@ -373,13 +373,13 @@ class ProjectDetailsController extends GetxController {
 
   Future<void> downloadInvoicesExcel() async {
     try {
-      await FileExportService.saveExcel(
+      final savedPath = await FileExportService.saveExcel(
         fileName: 'invoices_${projectId.isEmpty ? 'project' : projectId}',
         rows: _invoiceRows,
       );
       CommonSnackbar.showSuccess(
         title: 'Download complete',
-        message: 'Invoice Excel was downloaded.',
+        message: 'Saved: $savedPath',
       );
     } catch (error) {
       CommonSnackbar.showError(

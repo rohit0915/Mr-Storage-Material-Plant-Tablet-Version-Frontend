@@ -85,14 +85,7 @@ class ShipperFileRejectedDialog extends StatelessWidget {
                 ElevatedButton(
                   onPressed: () {
                     Get.back();
-                    Get.snackbar(
-                      'File Rejected',
-                      'Rejection reason saved.',
-                      backgroundColor: const Color(0xFFEF4444),
-                      colorText: Colors.white,
-                      snackPosition: SnackPosition.BOTTOM,
-                      margin: const EdgeInsets.all(16),
-                    );
+                    print('File Rejected: Rejection reason saved.');
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF2563EB),

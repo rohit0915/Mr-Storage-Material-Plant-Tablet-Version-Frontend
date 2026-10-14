@@ -18,7 +18,7 @@ class DrawingApprovalStatusTable extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Drawing Approval Status',
+            'Shipper Quotation Approval Status',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,

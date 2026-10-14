@@ -33,6 +33,9 @@ class ProjectItemModel {
   final ProjectStatusType statusType;
   final String projectValue;
   final String chatCount;
+  final String buildingType;
+  final List<String> buildingTypes;
+  final String customerId;
   bool isSelected;
 
   ProjectItemModel({
@@ -46,6 +49,10 @@ class ProjectItemModel {
     required this.statusType,
     required this.projectValue,
     required this.chatCount,
+    this.buildingType = '',
+    this.buildingTypes = const [],
+    this.customerId = '',
     this.isSelected = false,
   });
 }
+

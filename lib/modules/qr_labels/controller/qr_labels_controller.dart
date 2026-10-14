@@ -416,7 +416,7 @@ class QrLabelsController extends GetxController {
   }) async {
     try {
       if (excel) {
-        await FileExportService.saveExcel(
+        final savedPath = await FileExportService.saveExcel(
           fileName: 'packing_${item.packingId}',
           rows: [
             ['Packing ID', 'Load', 'Truck', 'Bundles', 'Weight', 'QR data'],
@@ -430,15 +430,17 @@ class QrLabelsController extends GetxController {
             ],
           ],
         );
+        CommonSnackbar.showSuccess(title: 'Export complete', message: 'Saved: $savedPath');
       } else {
         final bytes = await FileExportService.qrPdf(
           title: 'Packing list ${item.packingId}',
           payload: packingPayload(item),
         );
-        await FileExportService.savePdf(
+        final savedPath = await FileExportService.savePdf(
           fileName: 'packing_${item.packingId}',
           bytes: bytes,
         );
+        CommonSnackbar.showSuccess(title: 'Download complete', message: 'Saved: $savedPath');
       }
     } catch (e) {
       CommonSnackbar.showError(title: 'Export failed', message: e.toString());
@@ -522,7 +524,8 @@ class QrLabelsController extends GetxController {
           ),
         ];
       }
-      await FileExportService.saveExcel(fileName: 'qr_labels', rows: rows);
+      final savedPath = await FileExportService.saveExcel(fileName: 'qr_labels', rows: rows);
+      CommonSnackbar.showSuccess(title: 'Export complete', message: 'Saved: $savedPath');
     } catch (e) {
       CommonSnackbar.showError(title: 'Export failed', message: e.toString());
     }
@@ -531,7 +534,7 @@ class QrLabelsController extends GetxController {
   Future<void> printBundle(BundleQrLabelItemModel item) async {
     try {
       final bytes = await FileExportService.qrPdf(
-        title: 'QR Label — ${item.bundleId}',
+        title: 'QR Label - ${item.bundleId}',
         payload: QrCodeDialog(
           item: item,
           projectName: selectedProjectName.value,
@@ -602,6 +605,13 @@ class QrLabelsController extends GetxController {
       item.isSelected = val ?? false;
     }
     bundleLabelsList.refresh();
+  }
+
+  void toggleSelectAllPacking(bool? val) {
+    for (final item in filteredPacking) {
+      item.isSelected = val ?? false;
+    }
+    packingListItems.refresh();
   }
 
   void toggleSelectBundle(int index, bool? val) {

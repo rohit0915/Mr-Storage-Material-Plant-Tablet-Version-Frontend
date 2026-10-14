@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../app/widgets/app_back_button.dart';
+import '../../../app/widgets/app_shimmer.dart';
 import '../../../app/widgets/common_loader.dart';
 import '../../home/widgets/app_drawer.dart';
 import '../../home/widgets/dashboard_app_bar.dart';
@@ -22,7 +23,7 @@ class FreightCarriersView extends GetView<FreightCarriersController> {
             const DashboardAppBar(),
             Expanded(
               child: Obx(() {
-                if (controller.isLoading.value) {
+                if (controller.isLoading.value && controller.carriers.isEmpty) {
                   return const CommonLoader();
                 }
 
@@ -381,6 +382,9 @@ class FreightCarriersView extends GetView<FreightCarriersController> {
 
                 // Data Rows
                 Obx(() {
+                  if (controller.isTableLoading.value) {
+                    return _buildTableShimmer();
+                  }
                   if (controller.filteredCarriers.isEmpty) {
                     return const Padding(
                       padding: EdgeInsets.all(32.0),
@@ -1039,6 +1043,37 @@ class FreightCarriersView extends GetView<FreightCarriersController> {
             style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildTableShimmer() {
+    return AppShimmer(
+      child: Column(
+        children: List.generate(5, (index) {
+          return Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+            ),
+            child: Row(
+              children: const [
+                SizedBox(width: 220, child: ShimmerBox(width: 160, height: 16)),
+                SizedBox(width: 140, child: ShimmerBox(width: 100, height: 16)),
+                SizedBox(width: 220, child: ShimmerBox(width: 160, height: 16)),
+                SizedBox(width: 140, child: ShimmerBox(width: 100, height: 16)),
+                SizedBox(width: 100, child: ShimmerBox(width: 60, height: 16)),
+                SizedBox(width: 100, child: ShimmerBox(width: 60, height: 16)),
+                SizedBox(width: 150, child: ShimmerBox(width: 100, height: 16)),
+                SizedBox(width: 100, child: ShimmerBox(width: 70, height: 24, borderRadius: 12)),
+                SizedBox(width: 140, child: ShimmerBox(width: 90, height: 16)),
+                SizedBox(width: 120, child: ShimmerBox(width: 80, height: 16)),
+                SizedBox(width: 130, child: ShimmerBox(width: 90, height: 16)),
+                SizedBox(width: 90, child: ShimmerBox(width: 60, height: 28, borderRadius: 6)),
+              ],
+            ),
+          );
+        }),
       ),
     );
   }

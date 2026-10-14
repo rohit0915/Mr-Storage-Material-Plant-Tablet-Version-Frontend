@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
-import '../../../app/routes/app_routes.dart';
 import '../../../app/services/file_export_service.dart';
 import '../../../app/widgets/common_snackbar.dart';
 import '../../shipper_files/repository/shipper_request_workflow_repository.dart';
@@ -15,6 +14,7 @@ import '../repository/bundle_plan_repository.dart';
 import '../../freight_carriers/repository/freight_carriers_repository.dart';
 import '../repository/load_planning_repository.dart';
 import '../../project_details/repository/project_details_repository.dart';
+import '../widgets/freight_request_sent_success_dialog.dart';
 
 class LoadPlanningWorkflowController extends GetxController {
   LoadPlanningWorkflowController({
@@ -28,7 +28,10 @@ class LoadPlanningWorkflowController extends GetxController {
              BaseOptions(
                connectTimeout: const Duration(seconds: 5),
                receiveTimeout: const Duration(seconds: 5),
-               headers: {'Accept-Language': 'en-US,en;q=0.9'},
+               headers: {
+                 'Accept-Language': 'en-US,en;q=0.9',
+                 'User-Agent': 'SteelBuildingPlantPanel/1.0',
+               },
              ),
            );
   final Dio _addressClient;
@@ -112,20 +115,26 @@ class LoadPlanningWorkflowController extends GetxController {
     selectedFilterEquipment.value = '';
     selectedFilterRegion.value = '';
     selectedFilterRating.value = null;
+    availableCarriers.refresh();
+    if (availableCarriers.isEmpty) {
+      loadCarriers();
+    }
   }
 
   void applyCarrierFilters({String? equipment, String? region, int? rating}) {
     selectedFilterEquipment.value = equipment ?? '';
     selectedFilterRegion.value = region ?? '';
     selectedFilterRating.value = rating;
+    availableCarriers.refresh();
   }
 
   List<Map<String, dynamic>> get filteredCarriers {
-    if (selectedFilterEquipment.value.isEmpty &&
-        selectedFilterRegion.value.isEmpty &&
-        (selectedFilterRating.value == null ||
-            selectedFilterRating.value! <= 0)) {
-      return availableCarriers;
+    final eq = selectedFilterEquipment.value.trim().toLowerCase();
+    final reg = selectedFilterRegion.value.trim().toLowerCase();
+    final rat = selectedFilterRating.value;
+
+    if (eq.isEmpty && reg.isEmpty && (rat == null || rat <= 0)) {
+      return availableCarriers.toList();
     }
 
     return availableCarriers.where((carrier) {
@@ -849,8 +858,11 @@ class LoadPlanningWorkflowController extends GetxController {
     return formErrors.isEmpty;
   }
 
-  Future<void> submitFreightRequest({bool isDraft = false}) async {
-    if (actionLoading.value || uploadingFreightDocument.value) return;
+  Future<bool> submitFreightRequest({
+    bool isDraft = false,
+    void Function(String deliveryId, int carrierCount)? onSuccess,
+  }) async {
+    if (actionLoading.value || uploadingFreightDocument.value) return false;
 
     if (!isDraft) {
       final isValid = validateFreightForm();
@@ -859,14 +871,14 @@ class LoadPlanningWorkflowController extends GetxController {
           title: 'Required fields missing',
           message: 'Please fill in all required fields indicated in red.',
         );
-        return;
+        return false;
       }
       if (selectedCarriers.isEmpty) {
         CommonSnackbar.showError(
           title: 'Select carriers',
           message: 'Select at least one carrier.',
         );
-        return;
+        return false;
       }
     } else {
       formErrors.clear();
@@ -884,13 +896,25 @@ class LoadPlanningWorkflowController extends GetxController {
       );
 
       if (!isDraft) {
-        Get.offNamed(AppRoutes.freightLoads);
+        final id = _freightDeliveryId ?? selectedDeliveryId.value ?? '';
+        final count = selectedCarriers.length;
+        if (onSuccess != null) {
+          onSuccess(id, count);
+        } else {
+          FreightRequestSentSuccessDialog.show(
+            carrierCount: count,
+            deliveryId: id,
+            projectName: projectName,
+            vendorName: vendorName,
+          );
+        }
       } else {
         await loadProjectDeliveries();
         if (_freightDeliveryId != null) {
           selectedDeliveryId.value = _freightDeliveryId;
         }
       }
+      return true;
     } catch (e) {
       final msg = e is FormatException
           ? e.message
@@ -902,6 +926,7 @@ class LoadPlanningWorkflowController extends GetxController {
             isDraft ? 'Error saving draft' : 'Error submitting freight request',
         message: msg,
       );
+      return false;
     } finally {
       actionLoading.value = false;
     }

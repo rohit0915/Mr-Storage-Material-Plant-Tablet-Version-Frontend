@@ -3,9 +3,11 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:printing/printing.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../app/utils/app_colors.dart';
 import '../../../app/utils/app_images.dart';
 import '../../../app/widgets/common_snackbar.dart';
+import '../controller/project_drawings_controller.dart';
 import '../model/project_drawings_model.dart';
 
 class DrawingDetailsDialog extends StatefulWidget {
@@ -22,11 +24,39 @@ class _DrawingDetailsDialogState extends State<DrawingDetailsDialog> {
   bool _isLoading = false;
   bool _isPdf = false;
   bool _hasError = false;
+  late String _currentStatus;
 
   @override
   void initState() {
     super.initState();
+    _currentStatus = widget.item.status;
     _checkAndLoadContent();
+  }
+
+  void _handleApprove() {
+    setState(() {
+      _currentStatus = 'Approved';
+    });
+    if (Get.isRegistered<ProjectDrawingsController>()) {
+      Get.find<ProjectDrawingsController>().updateItemStatus(widget.item.id, 'Approved');
+    }
+    CommonSnackbar.showSuccess(
+      title: 'Drawing Approved',
+      message: '${widget.item.title} has been approved.',
+    );
+  }
+
+  void _handleRevisionRequired() {
+    setState(() {
+      _currentStatus = 'Revision Required';
+    });
+    if (Get.isRegistered<ProjectDrawingsController>()) {
+      Get.find<ProjectDrawingsController>().updateItemStatus(widget.item.id, 'Revision Required');
+    }
+    CommonSnackbar.showInfo(
+      title: 'Status Updated',
+      message: '${widget.item.title} marked as Revision Required.',
+    );
   }
 
   Future<void> _checkAndLoadContent() async {
@@ -77,14 +107,35 @@ class _DrawingDetailsDialogState extends State<DrawingDetailsDialog> {
     }
   }
 
+  Future<void> _handleDownload() async {
+    final url = widget.item.fileUrl.trim();
+    if (url.isEmpty) {
+      CommonSnackbar.showError(
+        title: 'Download unavailable',
+        message: 'This file does not have a valid download URL.',
+      );
+      return;
+    }
+    final uri = Uri.tryParse(url);
+    if (uri == null || !uri.hasScheme) {
+      CommonSnackbar.showError(
+        title: 'Download unavailable',
+        message: 'This file does not have a valid download URL.',
+      );
+      return;
+    }
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened) {
+      CommonSnackbar.showError(
+        title: 'Download failed',
+        message: 'Unable to open ${widget.item.title}.',
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
-    final statusColor = item.status == 'Approved'
-        ? const Color(0xFF16A34A)
-        : item.status.contains('Revision')
-            ? const Color(0xFFDC2626)
-            : const Color(0xFFEAB308);
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -174,16 +225,13 @@ class _DrawingDetailsDialogState extends State<DrawingDetailsDialog> {
             const SizedBox(height: 20),
 
             // Bottom Toolbar: Download Button & Action Buttons / Status Pill
+            // If drawing is not approved, show "Revision Required" and "Approve".
+            // If drawing is approved, do not show them (show "Approved" status pill instead).
             Row(
               children: [
                 // Download Button
                 ElevatedButton.icon(
-                  onPressed: () {
-                    CommonSnackbar.showSuccess(
-                      title: 'Download Started',
-                      message: 'Downloading ${item.title}...',
-                    );
-                  },
+                  onPressed: _handleDownload,
                   icon: const Icon(Icons.south, size: 16, color: Colors.white),
                   label: const Text(
                     'Download',
@@ -194,7 +242,7 @@ class _DrawingDetailsDialogState extends State<DrawingDetailsDialog> {
                     ),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF94A3B8),
+                    backgroundColor: const Color(0xFF64748B),
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),
@@ -207,18 +255,41 @@ class _DrawingDetailsDialogState extends State<DrawingDetailsDialog> {
                 ),
                 const Spacer(),
 
-                // Action Buttons or Status Pill (Matching Image 1)
-                if (item.status.toLowerCase().contains('pending')) ...[
+                if (_currentStatus.trim().toLowerCase() == 'approved')
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF16A34A),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: const [
+                        Icon(
+                          Icons.check_circle_outline,
+                          size: 15,
+                          color: Colors.white,
+                        ),
+                        SizedBox(width: 6),
+                        Text(
+                          'Approved',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else ...[
                   ElevatedButton(
-                    onPressed: () {
-                      Get.back();
-                      CommonSnackbar.showSuccess(
-                        title: 'Status Updated',
-                        message: 'Marked as Revision Required',
-                      );
-                    },
+                    onPressed: _handleRevisionRequired,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFF97316),
+                      backgroundColor: const Color(0xFFEA580C),
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20),
@@ -239,13 +310,7 @@ class _DrawingDetailsDialogState extends State<DrawingDetailsDialog> {
                   ),
                   const SizedBox(width: 10),
                   ElevatedButton(
-                    onPressed: () {
-                      Get.back();
-                      CommonSnackbar.showSuccess(
-                        title: 'Drawing Approved',
-                        message: '${item.title} has been approved.',
-                      );
-                    },
+                    onPressed: _handleApprove,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF22C55E),
                       elevation: 0,
@@ -260,26 +325,6 @@ class _DrawingDetailsDialogState extends State<DrawingDetailsDialog> {
                     child: const Text(
                       'Approve',
                       style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ] else ...[
-                  // Status Pill
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: statusColor,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      item.status,
-                      style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,

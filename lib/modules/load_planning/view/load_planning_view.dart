@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../app/utils/app_colors.dart';
 import '../../../app/widgets/app_back_button.dart';
+import '../../../app/widgets/app_shimmer.dart';
 import '../../../app/widgets/common_loader.dart';
 import '../../../app/widgets/common_error_widget.dart';
 import '../../../app/widgets/common_pagination.dart';
@@ -23,7 +24,7 @@ class LoadPlanningView extends GetView<LoadPlanningController> {
             const DashboardAppBar(),
             Expanded(
               child: Obx(() {
-                if (controller.isLoading.value) {
+                if (controller.isLoading.value && controller.projectsList.isEmpty) {
                   return const CommonLoader();
                 }
                 if (controller.errorMessage.value.isNotEmpty) {
@@ -222,13 +223,27 @@ class LoadPlanningView extends GetView<LoadPlanningController> {
                 _buildTh('File Received', flex: 3),
                 _buildTh('Total loads', flex: 2),
                 _buildTh('Total bundles', flex: 2),
-                _buildTh('Action', width: 64, isLast: true),
+                _buildTh('Action', width: 80, isLast: true),
               ],
             ),
           ),
 
           // Table Data Rows (With Vertical & Horizontal Grid Lines)
           Obx(() {
+            if (controller.isTableLoading.value) {
+              return _buildTableShimmer();
+            }
+            if (controller.projectsList.isEmpty) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: 48),
+                child: Center(
+                  child: Text(
+                    'No projects found.',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                ),
+              );
+            }
             return ListView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -322,7 +337,7 @@ class LoadPlanningView extends GetView<LoadPlanningController> {
                               ),
                             ),
                           ),
-                          width: 64,
+                          width: 80,
                           isLast: true,
                         ),
                       ],
@@ -412,6 +427,32 @@ class LoadPlanningView extends GetView<LoadPlanningController> {
         rowsPerPage: controller.rowsPerPage.value,
         onPageChanged: controller.changePage,
         onRowsPerPageChanged: controller.changeRowsPerPage,
+      ),
+    );
+  }
+
+  Widget _buildTableShimmer() {
+    return AppShimmer(
+      child: Column(
+        children: List.generate(5, (index) {
+          return Container(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+            ),
+            child: Row(
+              children: [
+                _buildTdWidget(const ShimmerBox(width: 20, height: 20, borderRadius: 4), width: 44),
+                _buildTdWidget(const ShimmerBox(width: 80, height: 16), flex: 2),
+                _buildTdWidget(const ShimmerBox(width: 140, height: 16), flex: 3),
+                _buildTdWidget(const ShimmerBox(width: 120, height: 16), flex: 3),
+                _buildTdWidget(const ShimmerBox(width: 40, height: 16), flex: 2),
+                _buildTdWidget(const ShimmerBox(width: 40, height: 16), flex: 2),
+                _buildTdWidget(const ShimmerBox(width: 32, height: 32, borderRadius: 6), width: 64, isLast: true),
+              ],
+            ),
+          );
+        }),
       ),
     );
   }

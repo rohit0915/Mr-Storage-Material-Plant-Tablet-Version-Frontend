@@ -2,15 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../app/utils/app_colors.dart';
 import '../../../app/widgets/app_back_button.dart';
+import '../../../app/widgets/app_shimmer.dart';
 import '../../../app/widgets/common_loader.dart';
 import '../../../app/widgets/common_error_widget.dart';
 import '../../../app/widgets/common_pagination.dart';
 import '../../home/widgets/app_drawer.dart';
 import '../../home/widgets/dashboard_app_bar.dart';
+import '../binding/shipper_files_binding.dart';
 import '../controller/shipper_files_controller.dart';
 
 class ShipperFilesView extends GetView<ShipperFilesController> {
   const ShipperFilesView({super.key});
+
+  @override
+  ShipperFilesController get controller {
+    if (!Get.isRegistered<ShipperFilesController>()) {
+      ShipperFilesBinding().dependencies();
+    }
+    return super.controller;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +33,8 @@ class ShipperFilesView extends GetView<ShipperFilesController> {
             const DashboardAppBar(),
             Expanded(
               child: Obx(() {
-                if (controller.isLoading.value) {
+                if (controller.isLoading.value &&
+                    controller.projectsList.isEmpty) {
                   return const CommonLoader();
                 }
                 if (controller.errorMessage.value.isNotEmpty) {
@@ -160,15 +171,14 @@ class ShipperFilesView extends GetView<ShipperFilesController> {
         PopupMenuButton<String>(
           onSelected: (val) {
             controller.selectedStatus.value = val;
+            controller.currentPage.value = 1;
+            controller.loadData(isSearchOrFilter: true);
           },
           itemBuilder: (context) => const [
             PopupMenuItem(value: 'Select Status', child: Text('Select Status')),
-            PopupMenuItem(
-              value: 'Pending Comparison',
-              child: Text('Pending Comparison'),
-            ),
-            PopupMenuItem(value: 'Approved', child: Text('Approved')),
-            PopupMenuItem(value: 'File Received', child: Text('File Received')),
+            PopupMenuItem(value: 'Completed', child: Text('Completed')),
+            PopupMenuItem(value: 'Partial', child: Text('Partial')),
+            PopupMenuItem(value: 'None', child: Text('None')),
           ],
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -259,6 +269,20 @@ class ShipperFilesView extends GetView<ShipperFilesController> {
 
           // Table Data Rows (With Vertical & Horizontal Grid Lines)
           Obx(() {
+            if (controller.isTableLoading.value) {
+              return _buildTableShimmer();
+            }
+            if (controller.projectsList.isEmpty) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: 48),
+                child: Center(
+                  child: Text(
+                    'No projects found.',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                ),
+              );
+            }
             return ListView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -443,6 +467,50 @@ class ShipperFilesView extends GetView<ShipperFilesController> {
         rowsPerPage: controller.rowsPerPage.value,
         onPageChanged: controller.changeProjectPage,
         onRowsPerPageChanged: controller.changeProjectRows,
+      ),
+    );
+  }
+
+  Widget _buildTableShimmer() {
+    return AppShimmer(
+      child: Column(
+        children: List.generate(5, (index) {
+          return Container(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+            ),
+            child: Row(
+              children: [
+                _buildTdWidget(
+                  const ShimmerBox(width: 20, height: 20, borderRadius: 4),
+                  width: 44,
+                ),
+                _buildTdWidget(
+                  const ShimmerBox(width: 90, height: 16),
+                  flex: 3,
+                ),
+                _buildTdWidget(
+                  const ShimmerBox(width: 140, height: 16),
+                  flex: 4,
+                ),
+                _buildTdWidget(
+                  const ShimmerBox(width: 120, height: 16),
+                  flex: 3,
+                ),
+                _buildTdWidget(
+                  const ShimmerBox(width: 40, height: 16),
+                  flex: 3,
+                ),
+                _buildTdWidget(
+                  const ShimmerBox(width: 32, height: 32, borderRadius: 6),
+                  width: 72,
+                  isLast: true,
+                ),
+              ],
+            ),
+          );
+        }),
       ),
     );
   }

@@ -29,6 +29,7 @@ class _RequestRevisionDialogState extends State<RequestRevisionDialog> {
   bool allowCounterOffer = false;
   bool isSuccess = false;
   bool isSubmitting = false;
+  String? messageError;
 
   @override
   Widget build(BuildContext context) {
@@ -232,21 +233,48 @@ class _RequestRevisionDialogState extends State<RequestRevisionDialog> {
         TextField(
           controller: messageController,
           maxLines: 3,
+          onChanged: (val) {
+            if (messageError != null && val.trim().isNotEmpty) {
+              setState(() => messageError = null);
+            }
+          },
           style: const TextStyle(fontSize: 12, color: Color(0xFF0F172A)),
           decoration: InputDecoration(
             isDense: true,
             contentPadding: const EdgeInsets.all(12),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(
+                color: messageError != null ? const Color(0xFFEF4444) : const Color(0xFFCBD5E1),
+                width: messageError != null ? 1.2 : 1.0,
+              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(
+                color: messageError != null ? const Color(0xFFEF4444) : const Color(0xFF3B82F6),
+                width: 1.5,
+              ),
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
               borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
             ),
           ),
         ),
-        const SizedBox(height: 4),
-        const Text(
-          "Explain what changes you'd like the carrier to consider",
-          style: TextStyle(fontSize: 10, color: Color(0xFF64748B)),
-        ),
+        if (messageError != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            messageError!,
+            style: const TextStyle(fontSize: 11, color: Color(0xFFEF4444), fontWeight: FontWeight.w500),
+          ),
+        ] else ...[
+          const SizedBox(height: 4),
+          const Text(
+            "Explain what changes you'd like the carrier to consider",
+            style: TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+          ),
+        ],
         const SizedBox(height: 10),
 
         // Checkbox: Allow counter-offer
@@ -286,8 +314,12 @@ class _RequestRevisionDialogState extends State<RequestRevisionDialog> {
                       : () async {
                           final msg = messageController.text.trim();
                           if (msg.isEmpty) {
+                            setState(() {
+                              messageError =
+                                  "Revision message is required. Please explain what changes you'd like the carrier to consider.";
+                            });
                             CommonSnackbar.showError(
-                              title: 'Message required',
+                              title: 'Revision Message Required',
                               message:
                                   "Please explain what changes you'd like the carrier to consider.",
                             );

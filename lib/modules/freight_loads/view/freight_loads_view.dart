@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../app/utils/app_colors.dart';
 import '../../../app/widgets/app_back_button.dart';
+import '../../../app/widgets/app_shimmer.dart';
 import '../../../app/widgets/common_loader.dart';
 import '../../home/widgets/app_drawer.dart';
 import '../../home/widgets/dashboard_app_bar.dart';
@@ -27,7 +28,9 @@ class FreightLoadsView extends GetView<FreightLoadsController> {
             const DashboardAppBar(),
             Expanded(
               child: Obx(() {
-                if (controller.isLoading.value) {
+                if (controller.isLoading.value &&
+                    controller.freightLoadsList.isEmpty &&
+                    controller.summaryStats.isEmpty) {
                   return const CommonLoader();
                 }
 
@@ -321,6 +324,9 @@ class FreightLoadsView extends GetView<FreightLoadsController> {
 
           // Table Rows (With Vertical & Horizontal Grid Lines)
           Obx(() {
+            if (controller.isTableLoading.value) {
+              return _buildTableShimmer();
+            }
             final items = controller.freightLoadsList;
             if (items.isEmpty) {
               return const Padding(
@@ -647,6 +653,34 @@ class FreightLoadsView extends GetView<FreightLoadsController> {
           fontWeight: FontWeight.w600,
           color: textColor,
         ),
+      ),
+    );
+  }
+
+  Widget _buildTableShimmer() {
+    return AppShimmer(
+      child: Column(
+        children: List.generate(5, (index) {
+          return Container(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+            ),
+            child: Row(
+              children: [
+                _buildTd(const ShimmerBox(width: 110, height: 16), flex: 2),
+                _buildTd(const ShimmerBox(width: 120, height: 16), flex: 2),
+                _buildTd(const ShimmerBox(width: 150, height: 16), flex: 3),
+                _buildTd(const ShimmerBox(width: 120, height: 16), flex: 2),
+                _buildTd(const ShimmerBox(width: 100, height: 16), flex: 2),
+                _buildTd(const ShimmerBox(width: 60, height: 16), flex: 2),
+                _buildTd(const ShimmerBox(width: 80, height: 24, borderRadius: 12), flex: 2),
+                _buildTd(const ShimmerBox(width: 80, height: 28, borderRadius: 6), width: 115),
+                _buildTd(const ShimmerBox(width: 90, height: 16), flex: 2, isLast: true),
+              ],
+            ),
+          );
+        }),
       ),
     );
   }

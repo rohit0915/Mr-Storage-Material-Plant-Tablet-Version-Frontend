@@ -28,20 +28,25 @@ class HomeView extends GetView<HomeController> {
             const DashboardAppBar(),
             Expanded(
               child: Obx(() {
-                if (controller.isLoading.value) {
+                if (controller.isLoading.value && !controller.hasData) {
                   return const DashboardShimmerLoading();
                 }
 
-                if (controller.errorMessage.isNotEmpty) {
+                if (controller.errorMessage.isNotEmpty && !controller.hasData) {
                   return CommonErrorWidget(
                     message: controller.errorMessage.value,
                     onRetry: controller.loadDashboardData,
                   );
                 }
 
-                return SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  child: Column(
+                return RefreshIndicator(
+                  color: AppColors.primary,
+                  onRefresh: () => controller.loadDashboardData(silent: true),
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(
+                      parent: BouncingScrollPhysics(),
+                    ),
+                    child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Greeting & Date/Time Section
@@ -55,6 +60,7 @@ class HomeView extends GetView<HomeController> {
                         overviewItems: controller.productionOverviewItems,
                         activeFilterLabel: controller.timeFilterLabel,
                         activeFilterValue: controller.selectedTimeFilter.value,
+                        isLoading: controller.isFilterLoading.value,
                         onFilterChanged: controller.changeTimeFilter,
                       ),
                       
@@ -68,13 +74,13 @@ class HomeView extends GetView<HomeController> {
                       // Recent Shipper Files 4 Cards Grid Row
                       RecentShipperFilesGrid(cardItems: controller.recentShipperCards),
                       
-                      // Drawing Approval Status Data Table
+                      // Shipper Quotation Approval Status Data Table
                       DrawingApprovalStatusTable(items: controller.drawingApprovalItems),
                       
                       const SizedBox(height: 32),
                     ],
                   ),
-                );
+                  ));
               }),
             ),
           ],

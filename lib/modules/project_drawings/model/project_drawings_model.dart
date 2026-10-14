@@ -22,4 +22,30 @@ class DrawingItemModel {
     this.pebCode = '—',
     this.fileUrl = '',
   });
+
+  DrawingItemModel copyWith({
+    String? id,
+    String? title,
+    String? size,
+    String? status,
+    String? type,
+    String? uploadedBy,
+    String? location,
+    String? date,
+    String? pebCode,
+    String? fileUrl,
+  }) {
+    return DrawingItemModel(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      size: size ?? this.size,
+      status: status ?? this.status,
+      type: type ?? this.type,
+      uploadedBy: uploadedBy ?? this.uploadedBy,
+      location: location ?? this.location,
+      date: date ?? this.date,
+      pebCode: pebCode ?? this.pebCode,
+      fileUrl: fileUrl ?? this.fileUrl,
+    );
+  }
 }

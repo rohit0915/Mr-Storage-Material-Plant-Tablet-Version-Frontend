@@ -19,6 +19,8 @@ class DeliveryDetailsModel {
   final String carrierPhone;
   final String internalOwner;
   final String internalContact;
+  final String internalPhone;
+  final String internalEmail;
   final String priority;
   final String deliveryType;
   final String quantity;
@@ -54,6 +56,8 @@ class DeliveryDetailsModel {
     required this.carrierPhone,
     required this.internalOwner,
     required this.internalContact,
+    this.internalPhone = 'N/A',
+    this.internalEmail = 'N/A',
     required this.priority,
     required this.deliveryType,
     required this.quantity,

@@ -46,4 +46,6 @@ abstract class AppRoutes {
   static const editFreightCarrier = '/edit-freight-carrier';
   static const carrierDetails = '/carrier-details';
   static const chat = '/chat';
+  static const profile = '/profile';
+  static const settings = '/settings';
 }

@@ -8,6 +8,7 @@ import '../../home/widgets/dashboard_app_bar.dart';
 import '../controller/delivery_details_controller.dart';
 import '../widgets/edit_delivery_dialog.dart';
 import '../widgets/reschedule_delivery_dialog.dart';
+import '../widgets/send_bids_dialog.dart';
 
 class DeliveryDetailsView extends GetView<DeliveryDetailsController> {
   const DeliveryDetailsView({super.key});
@@ -124,49 +125,33 @@ class DeliveryDetailsView extends GetView<DeliveryDetailsController> {
           ),
         ),
         const SizedBox(width: 16),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Delivery Details',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Delivery Details',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary,
+                ),
               ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              '${controller.delivery.deliveryId} - ${controller.delivery.title}',
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary,
+              const SizedBox(height: 2),
+              Text(
+                '${controller.delivery.deliveryId} - ${controller.delivery.title}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textSecondary,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-            ),
-          ],
-        ),
-        const Spacer(),
-        ElevatedButton.icon(
-          onPressed: _showSendBidsDialog,
-          icon: const Icon(Icons.send_outlined, size: 14, color: Colors.white),
-          label: const Text(
-            'Send Bids',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF0F766E),
-            elevation: 0,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
+            ],
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 16),
         OutlinedButton.icon(
           onPressed: () => Get.dialog(const RescheduleDeliveryDialog()),
           icon: const Icon(
@@ -213,54 +198,6 @@ class DeliveryDetailsView extends GetView<DeliveryDetailsController> {
           ),
         ),
       ],
-    );
-  }
-
-  Future<void> _showSendBidsDialog() async {
-    await controller.loadCarrierOptions();
-    Get.dialog(
-      AlertDialog(
-        title: const Text('Send Freight Bids'),
-        content: SizedBox(
-          width: 420,
-          child: Obx(
-            () => controller.carrierOptions.isEmpty
-                ? const Text('No active carriers are available.')
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: controller.carrierOptions.map((carrier) {
-                      final id = (carrier['_id'] ?? carrier['id'] ?? '')
-                          .toString();
-                      final name =
-                          (carrier['carrierName'] ??
-                                  carrier['name'] ??
-                                  'Carrier')
-                              .toString();
-                      return CheckboxListTile(
-                        value: controller.selectedCarrierIds.contains(id),
-                        title: Text(name),
-                        onChanged: id.isEmpty
-                            ? null
-                            : (checked) {
-                                if (checked == true) {
-                                  controller.selectedCarrierIds.add(id);
-                                } else {
-                                  controller.selectedCarrierIds.remove(id);
-                                }
-                              },
-                      );
-                    }).toList(),
-                  ),
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: Get.back, child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: controller.sendBids,
-            child: const Text('Send Bids'),
-          ),
-        ],
-      ),
     );
   }
 
@@ -501,12 +438,12 @@ class DeliveryDetailsView extends GetView<DeliveryDetailsController> {
                 const SizedBox(height: 4),
                 _buildIconText(
                   Icons.phone_outlined,
-                  controller.delivery.vendorPhone,
+                  controller.delivery.internalPhone,
                 ),
                 const SizedBox(height: 4),
                 _buildIconText(
                   Icons.email_outlined,
-                  controller.delivery.vendorEmail,
+                  controller.delivery.internalEmail,
                 ),
               ],
             ),
@@ -746,10 +683,7 @@ class DeliveryDetailsView extends GetView<DeliveryDetailsController> {
                 radius: 18,
                 backgroundColor: const Color(0xFFDBEAFE),
                 child: Text(
-                  controller.delivery.receivingName
-                      .split(' ')
-                      .map((e) => e[0])
-                      .join(),
+                  _initials(controller.delivery.receivingName),
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
@@ -758,11 +692,14 @@ class DeliveryDetailsView extends GetView<DeliveryDetailsController> {
                 ),
               ),
               const SizedBox(width: 10),
-              Text(
-                controller.delivery.receivingName,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
+              Expanded(
+                child: Text(
+                  controller.delivery.receivingName,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
@@ -842,14 +779,17 @@ class DeliveryDetailsView extends GetView<DeliveryDetailsController> {
                           color: AppColors.textSecondary,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        item.description,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          color: AppColors.textHint,
+                      if (item.description.isNotEmpty &&
+                          item.description != 'N/A') ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          item.description,
+                          style: const TextStyle(
+                            fontSize: 10,
+                            color: AppColors.textHint,
+                          ),
                         ),
-                      ),
+                      ],
                       const SizedBox(height: 12),
                     ],
                   ),
@@ -916,12 +856,25 @@ class DeliveryDetailsView extends GetView<DeliveryDetailsController> {
       children: [
         Icon(icon, size: 13, color: AppColors.textSecondary),
         const SizedBox(width: 6),
-        Text(
-          text,
-          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
       ],
     );
+  }
+
+  String _initials(String name) {
+    final parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((e) => e.isNotEmpty && e != 'N/A')
+        .toList();
+    if (parts.isEmpty) return 'NA';
+    return parts.take(2).map((e) => e[0].toUpperCase()).join();
   }
 
   Widget _buildEmptyDeliveryState() {

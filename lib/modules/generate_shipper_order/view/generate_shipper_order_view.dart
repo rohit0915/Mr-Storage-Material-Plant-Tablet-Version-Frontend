@@ -14,52 +14,56 @@ class GenerateShipperOrderView extends GetView<GenerateShipperOrderController> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      drawer: const AppDrawer(),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Fixed Top Navigation Header
-            const DashboardAppBar(),
+    return GestureDetector(
+      onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+      behavior: HitTestBehavior.translucent,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        drawer: const AppDrawer(),
+        body: SafeArea(
+          child: Column(
+            children: [
+              // Fixed Top Navigation Header
+              const DashboardAppBar(),
 
-            Expanded(
-              child: Obx(() {
-                if (controller.isLoading.value) {
-                  return const CommonLoader();
-                }
-                if (controller.errorMessage.value.isNotEmpty) {
-                  return CommonErrorWidget(
-                    message: controller.errorMessage.value,
-                    onRetry: controller.loadShipperOrderData,
+              Expanded(
+                child: Obx(() {
+                  if (controller.isLoading.value) {
+                    return const CommonLoader();
+                  }
+                  if (controller.errorMessage.value.isNotEmpty) {
+                    return CommonErrorWidget(
+                      message: controller.errorMessage.value,
+                      onRetry: controller.loadShipperOrderData,
+                    );
+                  }
+
+                  return SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Header Bar (Back button, Title, Send Order button)
+                        _buildHeaderToolbar(),
+
+                        const SizedBox(height: 16),
+
+                        // Select Shipper Section Card
+                        _buildSelectShipperCard(),
+
+                        const SizedBox(height: 20),
+
+                        // Embedded BOM Document Preview Box
+                        _buildEmbeddedBomPreviewCard(),
+
+                        const SizedBox(height: 32),
+                      ],
+                    ),
                   );
-                }
-
-                return SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Header Bar (Back button, Title, Send Order button)
-                      _buildHeaderToolbar(),
-
-                      const SizedBox(height: 16),
-
-                      // Select Shipper Section Card
-                      _buildSelectShipperCard(),
-
-                      const SizedBox(height: 20),
-
-                      // Embedded BOM Document Preview Box
-                      _buildEmbeddedBomPreviewCard(),
-
-                      const SizedBox(height: 32),
-                    ],
-                  ),
-                );
-              }),
-            ),
-          ],
+                }),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -259,109 +263,112 @@ class GenerateShipperOrderView extends GetView<GenerateShipperOrderController> {
                   child: Text('No shippers found'),
                 );
               }
-              return Row(
-                children: List.generate(visibleShippers.length, (index) {
-                  final item = visibleShippers[index];
-                  return Expanded(
-                    child: GestureDetector(
-                      onTap: () => controller.toggleShipperSelect(item),
-                      child: Container(
-                        margin: EdgeInsets.only(
-                          right: index == controller.shippers.length - 1
-                              ? 0
-                              : 12,
-                        ),
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: item.isSent
-                              ? const Color(0xFFF1F5F9)
-                              : item.isSelected
-                              ? const Color(0xFFF0FDF4)
-                              : const Color(0xFFF8FAFC),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: item.isSent
-                                ? AppColors.inputBorder
-                                : item.isSelected
-                                ? const Color(0xFF22C55E)
-                                : AppColors.inputBorder,
-                            width: item.isSelected ? 1.5 : 1.0,
+              return IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: List.generate(visibleShippers.length, (index) {
+                    final item = visibleShippers[index];
+                    return Expanded(
+                      child: GestureDetector(
+                        onTap: () => controller.toggleShipperSelect(item),
+                        child: Container(
+                          margin: EdgeInsets.only(
+                            right: index == visibleShippers.length - 1
+                                ? 0
+                                : 12,
                           ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(
-                                  item.isSelected
-                                      ? Icons.check_box
-                                      : Icons.check_box_outline_blank,
-                                  size: 18,
-                                  color: item.isSelected
-                                      ? const Color(0xFF22C55E)
-                                      : AppColors.textHint,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    item.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: item.isSent
+                                ? const Color(0xFFF1F5F9)
+                                : item.isSelected
+                                ? const Color(0xFFF0FDF4)
+                                : const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: item.isSent
+                                  ? AppColors.inputBorder
+                                  : item.isSelected
+                                  ? const Color(0xFF22C55E)
+                                  : AppColors.inputBorder,
+                              width: item.isSelected ? 1.5 : 1.0,
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    item.isSelected
+                                        ? Icons.check_box
+                                        : Icons.check_box_outline_blank,
+                                    size: 18,
+                                    color: item.isSelected
+                                        ? const Color(0xFF22C55E)
+                                        : AppColors.textHint,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      item.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.star,
+                                    size: 12,
+                                    color: Color(0xFFEAB308),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '${item.rating}',
                                     style: const TextStyle(
-                                      fontSize: 12,
+                                      fontSize: 11,
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.textPrimary,
                                     ),
                                   ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Row(
-                              children: [
-                                const Icon(
-                                  Icons.star,
-                                  size: 12,
-                                  color: Color(0xFFEAB308),
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '${item.rating}',
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.textPrimary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Pickup: ${item.serviceArea}',
-                              style: const TextStyle(
-                                fontSize: 10,
-                                color: AppColors.textSecondary,
+                                ],
                               ),
-                            ),
-                            if (item.isSent) ...[
                               const SizedBox(height: 4),
                               Text(
-                                item.sentAt.isEmpty
-                                    ? 'Sent'
-                                    : 'Sent at: ${item.sentAt}',
+                                'Pickup: ${item.serviceArea}',
                                 style: const TextStyle(
                                   fontSize: 10,
                                   color: AppColors.textSecondary,
                                 ),
                               ),
+                              if (item.isSent) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  item.sentAt.isEmpty
+                                      ? 'Sent'
+                                      : 'Sent at: ${item.sentAt}',
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                }),
+                    );
+                  }),
+                ),
               );
             }),
 

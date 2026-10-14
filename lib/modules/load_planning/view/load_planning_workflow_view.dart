@@ -1,6 +1,5 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:pdf/pdf.dart';
@@ -18,16 +17,20 @@ import '../../home/widgets/dashboard_app_bar.dart';
 import '../controller/load_planning_workflow_controller.dart';
 import '../model/bundle_data_model.dart';
 import '../widgets/packing_list_modal_dialog.dart';
+import '../widgets/freight_request_sent_success_dialog.dart';
 
 class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
   const LoadPlanningWorkflowView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      drawer: const AppDrawer(),
-      body: SafeArea(
+    return GestureDetector(
+      onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+      behavior: HitTestBehavior.translucent,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        drawer: const AppDrawer(),
+        body: SafeArea(
         child: Column(
           children: [
             const DashboardAppBar(),
@@ -75,102 +78,114 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _stepper() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: _cardDecoration(),
-      child: Row(
-        children: List.generate(LoadPlanningWorkflowController.steps.length, (
-          index,
-        ) {
-          final isCompleted = index < controller.step.value;
-          final isActive = index == controller.step.value;
-          final activeOrDone = index <= controller.step.value;
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        child: SizedBox(
+          width: 820,
+          child: Row(
+            children: List.generate(LoadPlanningWorkflowController.steps.length, (
+              index,
+            ) {
+              final isCompleted = index < controller.step.value;
+              final isActive = index == controller.step.value;
+              final activeOrDone = index <= controller.step.value;
 
-          return Expanded(
-            child: InkWell(
-              onTap: () => controller.goToStep(index),
-              child: Column(
-                children: [
-                  Row(
+              return Expanded(
+                child: InkWell(
+                  onTap: controller.actionLoading.value
+                      ? null
+                      : () => controller.goToStep(index),
+                  child: Column(
                     children: [
-                      if (index > 0)
-                        Expanded(
-                          child: Container(
-                            height: 3,
-                            color: activeOrDone
-                                ? const Color(0xFF2563EB)
-                                : const Color(0xFFE2E8F0),
+                      Row(
+                        children: [
+                          if (index > 0)
+                            Expanded(
+                              child: Container(
+                                height: 3,
+                                color: activeOrDone
+                                    ? const Color(0xFF2563EB)
+                                    : const Color(0xFFE2E8F0),
+                              ),
+                            ),
+                          Container(
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: isCompleted
+                                  ? const Color(0xFF2563EB)
+                                  : Colors.white,
+                              border: Border.all(
+                                color: activeOrDone
+                                    ? const Color(0xFF2563EB)
+                                    : const Color(0xFFCBD5E1),
+                                width: 2,
+                              ),
+                            ),
+                            child: Center(
+                              child: isCompleted
+                                  ? const Icon(
+                                      Icons.check,
+                                      color: Colors.white,
+                                      size: 16,
+                                    )
+                                  : isActive
+                                  ? Container(
+                                      width: 10,
+                                      height: 10,
+                                      decoration: const BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: Color(0xFF2563EB),
+                                      ),
+                                    )
+                                  : null,
+                            ),
                           ),
-                        ),
-                      Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: isCompleted
-                              ? const Color(0xFF2563EB)
-                              : Colors.white,
-                          border: Border.all(
-                            color: activeOrDone
-                                ? const Color(0xFF2563EB)
-                                : const Color(0xFFCBD5E1),
-                            width: 2,
-                          ),
-                        ),
-                        child: Center(
-                          child: isCompleted
-                              ? const Icon(
-                                  Icons.check,
-                                  color: Colors.white,
-                                  size: 16,
-                                )
-                              : isActive
-                              ? Container(
-                                  width: 10,
-                                  height: 10,
-                                  decoration: const BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: Color(0xFF2563EB),
-                                  ),
-                                )
-                              : null,
+                          if (index <
+                              LoadPlanningWorkflowController.steps.length - 1)
+                            Expanded(
+                              child: Container(
+                                height: 3,
+                                color: isCompleted
+                                    ? const Color(0xFF2563EB)
+                                    : const Color(0xFFE2E8F0),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        LoadPlanningWorkflowController.steps[index],
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: activeOrDone
+                              ? FontWeight.bold
+                              : FontWeight.w500,
+                          color: activeOrDone
+                              ? const Color(0xFF1E293B)
+                              : const Color(0xFF94A3B8),
                         ),
                       ),
-                      if (index <
-                          LoadPlanningWorkflowController.steps.length - 1)
-                        Expanded(
-                          child: Container(
-                            height: 3,
-                            color: isCompleted
-                                ? const Color(0xFF2563EB)
-                                : const Color(0xFFE2E8F0),
-                          ),
-                        ),
                     ],
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    LoadPlanningWorkflowController.steps[index],
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: activeOrDone
-                          ? FontWeight.bold
-                          : FontWeight.w500,
-                      color: activeOrDone
-                          ? const Color(0xFF1E293B)
-                          : const Color(0xFF94A3B8),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }),
+                ),
+              );
+            }),
+          ),
+        ),
       ),
     );
   }
@@ -200,47 +215,96 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
     }
   }
 
+  Widget _buildStepHeader({
+    VoidCallback? onBack,
+    Widget? backButton,
+    required String title,
+    required String subtitle,
+    required List<Widget> actions,
+  }) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            if (backButton != null)
+              backButton
+            else if (onBack != null)
+              IconButton(
+                onPressed: onBack,
+                icon: const Icon(Icons.arrow_back, size: 20),
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (actions.isNotEmpty) ...[
+              const SizedBox(width: 12),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: constraints.maxWidth > 600
+                      ? constraints.maxWidth * 0.65
+                      : constraints.maxWidth * 0.55,
+                ),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: actions,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
   // --- STEP 0: ITEM ANALYSIS ---
   Widget _itemAnalysisStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            IconButton(
-              onPressed: Get.back,
-              icon: const Icon(Icons.arrow_back, size: 20),
-            ),
-            const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
-                Text(
-                  'Item Analysis',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  'Analyze the material list for accuracy and identify missing or incompatible items.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-            const Spacer(),
+        _buildStepHeader(
+          onBack: Get.back,
+          title: 'Item Analysis',
+          subtitle:
+              'Analyze the material list for accuracy and identify missing or incompatible items.',
+          actions: [
             Obx(() {
               final isBusy = controller.actionLoading.value;
               return ElevatedButton(
                 onPressed: isBusy ? null : controller.autoOptimize,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF7C3AED),
-                  disabledBackgroundColor: const Color(0xFF7C3AED).withValues(alpha: 0.6),
+                  disabledBackgroundColor:
+                      const Color(0xFF7C3AED).withValues(alpha: 0.6),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
                     vertical: 12,
@@ -319,135 +383,57 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Page Title & Header Toolbar
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    onPressed: Get.back,
-                    icon: const Icon(Icons.arrow_back, size: 20),
+          _buildStepHeader(
+            onBack: Get.back,
+            title: 'Bundle / Pallet Planner',
+            subtitle:
+                'Group items into optimized bundles or pallets for efficient truck loading and site unloading.',
+            actions: [
+              // Export Excel Button
+              OutlinedButton.icon(
+                onPressed: controller.exportExcel,
+                icon: const Icon(
+                  Icons.download_outlined,
+                  size: 16,
+                  color: AppColors.textPrimary,
+                ),
+                label: const Text(
+                  'Export Excel',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary,
                   ),
-                  const SizedBox(width: 8),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
-                      Text(
-                        'Bundle / Pallet Planner',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        'Group items into optimized bundles or pallets for efficient truck loading and site unloading.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
+                ),
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  side: const BorderSide(color: AppColors.inputBorder),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                ],
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                ),
               ),
+              const SizedBox(width: 10),
 
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  // Export Excel Button
-                  OutlinedButton.icon(
-                    onPressed: controller.exportExcel,
-                    icon: const Icon(
-                      Icons.download_outlined,
-                      size: 16,
-                      color: AppColors.textPrimary,
-                    ),
-                    label: const Text(
-                      'Export Excel',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      side: const BorderSide(color: AppColors.inputBorder),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                    ),
-                  ),
-
-                  // Confirm Bundle Plan Button (Hides when confirmed)
-                  Obx(() {
-                    if (!controller.isConfirmed.value) {
-                      return ElevatedButton(
-                        onPressed: controller.actionLoading.value
-                            ? null
-                            : controller.confirmBundles,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF6B46C1),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 12,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        child: controller.actionLoading.value
-                            ? const SizedBox(
-                                width: 14,
-                                height: 14,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Text(
-                                'Confirm Bundle Plan',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
-                              ),
-                      );
-                    }
-                    return const SizedBox.shrink();
-                  }),
-
-                  // Proceed to Truckload Optimization Button
-                  Obx(
-                    () => ElevatedButton(
-                      onPressed: () {
-                        if (!controller.isConfirmed.value) {
-                          CommonSnackbar.showError(
-                            title: 'Confirmation Required',
-                            message:
-                                'Please confirm the bundle plan before proceeding.',
-                          );
-                          return;
-                        }
-                        controller.goToStep(2);
-                      },
+              // Confirm Bundle Plan Button (Hides when confirmed)
+              Obx(() {
+                if (controller.isConfirmed.value) {
+                  return const SizedBox.shrink();
+                }
+                final isConfirming = controller.actionLoading.value;
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ElevatedButton(
+                      onPressed: isConfirming ? null : controller.confirmBundles,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: controller.isConfirmed.value
-                            ? const Color(0xFF7C3AED)
-                            : const Color(0xFFA78BFA),
+                        backgroundColor: const Color(0xFF6B46C1),
+                        disabledBackgroundColor:
+                            const Color(0xFF6B46C1).withValues(alpha: 0.6),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 18,
                           vertical: 12,
@@ -456,18 +442,107 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
-                      child: const Text(
-                        'Proceed to Truckload Optimization',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
+                      child: isConfirming
+                          ? const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                SizedBox(width: 8),
+                                Text(
+                                  'Confirming...',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            )
+                          : const Text(
+                              'Confirm Bundle Plan',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
+                );
+              }),
+
+              // Proceed to Truckload Optimization Button
+              Obx(() {
+                final isBusy = controller.actionLoading.value;
+                return ElevatedButton(
+                  onPressed: isBusy
+                      ? null
+                      : () {
+                          if (!controller.isConfirmed.value) {
+                            CommonSnackbar.showError(
+                              title: 'Confirmation Required',
+                              message:
+                                  'Please confirm the bundle plan before proceeding.',
+                            );
+                            return;
+                          }
+                          controller.goToStep(2);
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: controller.isConfirmed.value
+                        ? const Color(0xFF7C3AED)
+                        : const Color(0xFFA78BFA),
+                    disabledBackgroundColor:
+                        const Color(0xFF7C3AED).withValues(alpha: 0.6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                ],
-              ),
+                  child: isBusy
+                      ? const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            ),
+                            SizedBox(width: 8),
+                            Text(
+                              'Proceeding...',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        )
+                      : const Text(
+                          'Proceed to Truckload Optimization',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                );
+              }),
             ],
           ),
           const SizedBox(height: 20),
@@ -620,6 +695,20 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
     );
   }
 
+  String _formatLength(dynamic rawLen) {
+    if (rawLen == null) return '';
+    final str = rawLen.toString().trim();
+    if (str.isEmpty || str == 'N/A' || str == '0') return '—';
+    final match = RegExp(r'([0-9]+\.?[0-9]*)').firstMatch(str);
+    if (match != null && match.group(1) != null) {
+      final numVal = double.tryParse(match.group(1)!);
+      if (numVal != null && numVal > 0) {
+        return '${numVal.toStringAsFixed(2)} ft';
+      }
+    }
+    return str.endsWith('ft') ? str : '$str ft';
+  }
+
   Widget _bundleDataTableCard(BuildContext context) {
     return Container(
       width: double.infinity,
@@ -638,291 +727,330 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
               ),
             ),
           ),
-          // Dark Slate Header
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            decoration: const BoxDecoration(color: Color(0xFF1E293B)),
-            child: Row(
-              children: const [
-                SizedBox(
-                  width: 32,
-                  child: Text(
-                    '#',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    'BUNDLE ID',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    'PROFILE',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    'ITEMS',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    'LENGTH',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    'UNIT WEIGHT',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    'STATUS',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  width: 200,
-                  child: Text(
-                    'ACTIONS',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    textAlign: TextAlign.right,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // Rows
-          Obx(() {
-            final list = controller.bundleList;
-            if (list.isEmpty) {
-              return Container(
-                padding: const EdgeInsets.all(32),
-                alignment: Alignment.center,
-                child: const Text('No bundles found.'),
-              );
-            }
-            return ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: list.length,
-              separatorBuilder: (context, index) =>
-                  const Divider(height: 1, color: Color(0xFFF1F5F9)),
-              itemBuilder: (context, index) {
-                final item = list[index];
-                return Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
-                  child: Row(
+          LayoutBuilder(
+            builder: (context, constraints) {
+              const double minTableWidth = 960.0;
+              final double tableWidth = constraints.maxWidth < minTableWidth
+                  ? minTableWidth
+                  : constraints.maxWidth;
+
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: SizedBox(
+                  width: tableWidth,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SizedBox(
-                        width: 32,
-                        child: Text(
-                          '${index + 1}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
+                      // Dark Slate Header
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
                         ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          item.bundleId,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          item.profile,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          '${item.itemsCount} ${item.itemsCount == 1 ? 'item' : 'items'}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          item.length,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          '${item.unitWeight.toStringAsFixed(2)} lbs',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: item.status.toLowerCase() == 'confirmed'
-                                  ? const Color(0xFFDCFCE7)
-                                  : const Color(0xFFF1F5F9),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(
-                                color: item.status.toLowerCase() == 'confirmed'
-                                    ? const Color(0xFF86EFAC)
-                                    : const Color(0xFFCBD5E1),
-                              ),
-                            ),
-                            child: Text(
-                              item.status.capitalizeFirst!,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: item.status.toLowerCase() == 'confirmed'
-                                    ? const Color(0xFF16A34A)
-                                    : const Color(0xFF475569),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(
-                        width: 200,
+                        decoration:
+                            const BoxDecoration(color: Color(0xFF1E293B)),
                         child: Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            // Edit Bundle Button
-                            ElevatedButton(
-                              onPressed: () => controller.startEditBundle(item),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF717D96),
-                                elevation: 0,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                              ),
-                              child: const Text(
-                                'Edit Bundle',
+                          children: const [
+                            SizedBox(
+                              width: 36,
+                              child: Text(
+                                '#',
                                 style: TextStyle(
+                                  color: Colors.white,
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.white,
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            // View QR Button
-                            ElevatedButton.icon(
-                              onPressed: () => _showQrDialog(context, item),
-                              icon: const Icon(
-                                Icons.qr_code,
-                                size: 14,
-                                color: Colors.white,
-                              ),
-                              label: const Text(
-                                'View QR',
+                            Expanded(
+                              flex: 2,
+                              child: Text(
+                                'BUNDLE ID',
                                 style: TextStyle(
+                                  color: Colors.white,
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.white,
                                 ),
                               ),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF2563EB),
-                                elevation: 0,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: Text(
+                                'PROFILE',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
                                 ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(6),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: Text(
+                                'ITEMS',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
                                 ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: Text(
+                                'LENGTH',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: Text(
+                                'UNIT WEIGHT',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: Text(
+                                'STATUS',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            SizedBox(
+                              width: 200,
+                              child: Text(
+                                'ACTIONS',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                textAlign: TextAlign.right,
                               ),
                             ),
                           ],
                         ),
                       ),
+                      // Rows
+                      Obx(() {
+                        final list = controller.bundleList;
+                        if (list.isEmpty) {
+                          return Container(
+                            padding: const EdgeInsets.all(32),
+                            alignment: Alignment.center,
+                            child: const Text('No bundles found.'),
+                          );
+                        }
+                        return ListView.separated(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: list.length,
+                          separatorBuilder: (context, index) =>
+                              const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                          itemBuilder: (context, index) {
+                            final item = list[index];
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
+                              ),
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: 36,
+                                    child: Text(
+                                      '${index + 1}',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    flex: 2,
+                                    child: Text(
+                                      item.bundleId,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    flex: 2,
+                                    child: Text(
+                                      item.profile,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    flex: 2,
+                                    child: Text(
+                                      '${item.itemsCount} ${item.itemsCount == 1 ? 'item' : 'items'}',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    flex: 2,
+                                    child: Text(
+                                      _formatLength(item.length),
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    flex: 2,
+                                    child: Text(
+                                      '${item.unitWeight.toStringAsFixed(2)} lbs',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    flex: 2,
+                                    child: Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: item.status.toLowerCase() ==
+                                                  'confirmed'
+                                              ? const Color(0xFFDCFCE7)
+                                              : const Color(0xFFF1F5F9),
+                                          borderRadius:
+                                              BorderRadius.circular(6),
+                                          border: Border.all(
+                                            color: item.status.toLowerCase() ==
+                                                    'confirmed'
+                                                ? const Color(0xFF86EFAC)
+                                                : const Color(0xFFCBD5E1),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          item.status.capitalizeFirst!,
+                                          maxLines: 1,
+                                          softWrap: false,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold,
+                                            color: item.status.toLowerCase() ==
+                                                    'confirmed'
+                                                ? const Color(0xFF16A34A)
+                                                : const Color(0xFF475569),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    width: 200,
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.end,
+                                      children: [
+                                        // Edit Bundle Button
+                                        ElevatedButton(
+                                          onPressed: () =>
+                                              controller.startEditBundle(item),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor:
+                                                const Color(0xFF717D96),
+                                            elevation: 0,
+                                            padding:
+                                                const EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                              vertical: 8,
+                                            ),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                            ),
+                                          ),
+                                          child: const Text(
+                                            'Edit Bundle',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        // View QR Button
+                                        ElevatedButton.icon(
+                                          onPressed: () =>
+                                              _showQrDialog(context, item),
+                                          icon: const Icon(
+                                            Icons.qr_code,
+                                            size: 14,
+                                            color: Colors.white,
+                                          ),
+                                          label: const Text(
+                                            'View QR',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor:
+                                                const Color(0xFF2563EB),
+                                            elevation: 0,
+                                            padding:
+                                                const EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                              vertical: 8,
+                                            ),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        );
+                      }),
                     ],
                   ),
-                );
-              },
-            );
-          }),
+                ),
+              );
+            },
+          ),
         ],
       ),
     );
@@ -941,50 +1069,22 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Page Title & Header Toolbar
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  onPressed: Get.back,
-                  icon: const Icon(Icons.arrow_back, size: 20),
-                ),
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text(
-                      'Truckload Optimizer',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Optimize bundle assignments into truckloads to maximize utilization and prepare shipments for dispatch.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            Obx(
-              () => ElevatedButton(
-                onPressed: controller.actionLoading.value
+        _buildStepHeader(
+          onBack: Get.back,
+          title: 'Truckload Optimizer',
+          subtitle:
+              'Optimize bundle assignments into truckloads to maximize utilization and prepare shipments for dispatch.',
+          actions: [
+            Obx(() {
+              final isBusy = controller.actionLoading.value;
+              return ElevatedButton(
+                onPressed: isBusy
                     ? null
                     : () => controller.confirmAndGeneratePackingList(),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF7C3AED),
+                  disabledBackgroundColor:
+                      const Color(0xFF7C3AED).withValues(alpha: 0.6),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
                     vertical: 12,
@@ -993,14 +1093,28 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
-                child: controller.actionLoading.value
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
+                child: isBusy
+                    ? const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            'Generating...',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
                       )
                     : const Text(
                         'Generate Packing List',
@@ -1010,8 +1124,8 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
                           color: Colors.white,
                         ),
                       ),
-              ),
-            ),
+              );
+            }),
           ],
         ),
         const SizedBox(height: 20),
@@ -1336,61 +1450,61 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Page Title & Header Toolbar
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  onPressed: () => controller.goToStep(2),
-                  icon: const Icon(Icons.arrow_back, size: 20),
+        _buildStepHeader(
+          onBack: () => controller.goToStep(2),
+          title: 'Packing List',
+          subtitle:
+              'Generate and manage packing lists for truckloads and bundles.',
+          actions: [
+            Obx(() {
+              final isBusy = controller.actionLoading.value;
+              return ElevatedButton(
+                onPressed: isBusy ? null : () => controller.goToStep(4),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF7C3AED),
+                  disabledBackgroundColor:
+                      const Color(0xFF7C3AED).withValues(alpha: 0.6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text(
-                      'Packing List',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
+                child: isBusy
+                    ? const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            height: 14,
+                            width: 14,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            'Loading QR Labels...',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      )
+                    : const Text(
+                        'Generate QR Label',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Generate and manage packing lists for truckloads and bundles.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            Obx(() => ElevatedButton(
-              onPressed: controller.actionLoading.value ? null : () => controller.goToStep(4),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF7C3AED),
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-              ),
-              child: controller.actionLoading.value
-                  ? const SizedBox(
-                      height: 16,
-                      width: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                    )
-                  : const Text(
-                      'Generate QR Label',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
-                    ),
-            )),
+              );
+            }),
           ],
         ),
         const SizedBox(height: 20),
@@ -1558,61 +1672,61 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Page Title & Header Toolbar
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  onPressed: () => controller.goToStep(3),
-                  icon: const Icon(Icons.arrow_back, size: 20),
+        _buildStepHeader(
+          onBack: () => controller.goToStep(3),
+          title: 'QR Label Generator',
+          subtitle:
+              'Generate and print QR labels for bundles and pallets to enable scanning and tracking.',
+          actions: [
+            Obx(() {
+              final isBusy = controller.actionLoading.value;
+              return ElevatedButton(
+                onPressed: isBusy ? null : () => controller.goToStep(5),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF7C3AED),
+                  disabledBackgroundColor:
+                      const Color(0xFF7C3AED).withValues(alpha: 0.6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text(
-                      'QR Label Generator',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
+                child: isBusy
+                    ? const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            height: 14,
+                            width: 14,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            'Loading Review...',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      )
+                    : const Text(
+                        'Review Load Plan',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Generate and print QR labels for bundles and pallets to enable scanning and tracking.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            Obx(() => ElevatedButton(
-              onPressed: controller.actionLoading.value ? null : () => controller.goToStep(5),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF7C3AED),
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-              ),
-              child: controller.actionLoading.value
-                  ? const SizedBox(
-                      height: 16,
-                      width: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                    )
-                  : const Text(
-                      'Review Load Plan',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
-                    ),
-            )),
+              );
+            }),
           ],
         ),
         const SizedBox(height: 20),
@@ -1774,195 +1888,290 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  onPressed: () => controller.goToStep(4),
-                  icon: const Icon(Icons.arrow_back, size: 20),
+        _buildStepHeader(
+          onBack: () => controller.goToStep(4),
+          title: 'Load Plan Review',
+          subtitle: 'Final check of the entire load plan, including bundles, trucks, and weights, before selecting freight carriers.',
+          actions: [
+            Obx(() {
+              final isBusy = controller.actionLoading.value;
+              return ElevatedButton(
+                onPressed: isBusy ? null : controller.approveLoadPlan,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF7C3AED),
+                  disabledBackgroundColor: const Color(0xFF7C3AED).withValues(alpha: 0.6),
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text(
-                      'Load Plan Review',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
+                child: isBusy
+                    ? const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(height: 14, width: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
+                          SizedBox(width: 8),
+                          Text('Approving...', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
+                        ],
+                      )
+                    : const Text(
+                        'Approve & Create Freight Request',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
                       ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Review the finalized load plan before freight bidding.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            Obx(() => ElevatedButton(
-              onPressed: controller.actionLoading.value ? null : controller.approveLoadPlan,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF7C3AED),
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-              ),
-              child: controller.actionLoading.value
-                  ? const SizedBox(
-                      height: 16,
-                      width: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                    )
-                  : const Text(
-                      'Approve Load Plan',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
-                    ),
-            )),
+              );
+            }),
           ],
         ),
         const SizedBox(height: 20),
 
-        Obx(
-          () => _projectBannerCard(
-            title:
-                'Project: ${controller.displayProjectName} | Load Plan Review',
-            idLabel: 'Project ID:',
-            idValue: controller.displayProjectId,
-            planLabel: 'Packing Plan Id:',
-            planValue: controller.displayPackingListPlanId,
-          ),
-        ),
-        const SizedBox(height: 20),
-
-        // Summary Card
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: _cardDecoration(),
-          child: Obx(
-            () => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Load Summary',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-                ),
-                const SizedBox(height: 16),
-                _kpiRow('Planned Truck Loads', '${controller.truckloadPlannedLoads}'),
-                const SizedBox(height: 8),
-                _kpiRow('Total Bundles', '${controller.truckloadTotalBundles}'),
-                const SizedBox(height: 8),
-                _kpiRow('Total Weight', controller.truckloadTotalWeightText),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 24),
-
-        // Truckloads Table
+        // Main Unified White Card Container
         Container(
           width: double.infinity,
-          decoration: _cardDecoration(),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: const [BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, 4))],
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          padding: const EdgeInsets.all(24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
-                padding: EdgeInsets.all(20),
-                child: Text(
-                  'Final Load Allocation',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                decoration: const BoxDecoration(color: Color(0xFF1E293B)),
-                child: Row(
-                  children: const [
-                    SizedBox(width: 36, child: Text('#', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
-                    Expanded(flex: 2, child: Text('LOAD ID', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
-                    Expanded(flex: 2, child: Text('TRUCK', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
-                    Expanded(flex: 1, child: Text('BUNDLES', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
-                    Expanded(flex: 2, child: Text('WEIGHT', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
-                    Expanded(flex: 1, child: Text('STATUS', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
-                    SizedBox(width: 100, child: Text('ACTIONS', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
-                  ],
-                ),
-              ),
-              Obx(() {
-                final lists = controller.rawPackingLists;
-                if (lists.isEmpty) {
-                  return Container(
-                    padding: const EdgeInsets.all(32),
-                    alignment: Alignment.center,
-                    child: const Text('No load allocations available.'),
-                  );
-                }
-                return ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: lists.length,
-                  separatorBuilder: (context, index) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
-                  itemBuilder: (context, index) {
-                    final item = lists[index];
-                    final pNo = (item['packingListNo'] ?? 'PL-00${index + 1}').toString();
-                    final truck = (item['truckLabel'] ?? item['truckType'] ?? item['truckNo'] ?? '—').toString();
-                    final bundles = item['totalBundles']?.toString() ?? '—';
-                    final weight = item['totalWeight'] is num ? '${(item['totalWeight'] as num).toStringAsFixed(1)} LBS' : '—';
-                    final status = (item['status'] ?? 'Ready').toString();
+              // Title
+              Obx(() => Text(
+                    'Project: ${controller.displayProjectName} | Packing Plan: ${controller.displayPackingListPlanId}',
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                  )),
+              const SizedBox(height: 24),
 
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                      child: Row(
-                        children: [
-                          SizedBox(width: 36, child: Text('${index + 1}', style: const TextStyle(fontSize: 12, color: AppColors.textSecondary))),
-                          Expanded(flex: 2, child: Text(pNo, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textPrimary))),
-                          Expanded(flex: 2, child: Text(truck, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary))),
-                          Expanded(flex: 1, child: Text(bundles, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary))),
-                          Expanded(flex: 2, child: Text(weight, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary))),
-                          Expanded(flex: 1, child: Text(status, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary))),
-                          SizedBox(
-                            width: 100,
-                            child: Center(
-                              child: ElevatedButton(
-                                onPressed: () => PackingListModalDialog.show(
-                                  context,
-                                  packingList: item,
-                                  allBundles: controller.rawBundles,
-                                  projectName: controller.displayProjectName,
-                                  planNumber: controller.displayPackingListPlanId,
-                                  showQr: false,
-                                ),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFFF1F5F9),
-                                  foregroundColor: const Color(0xFF334155),
-                                  elevation: 0,
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                                ),
-                                child: const Text('View', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                );
-              }),
+              // Project Details
+              Obx(() => Column(
+                    children: [
+                      _infoRow('Project:', controller.displayProjectName),
+                      const SizedBox(height: 12),
+                      _infoRow('Packing List Plan ID:', controller.displayPackingListPlanId),
+                      const SizedBox(height: 12),
+                      _infoRow('Status:', 'confirmed'),
+                    ],
+                  )),
+              const SizedBox(height: 36),
+
+              // Load Summary Card Section
+              const Text('Load Summary Card', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+              const SizedBox(height: 16),
+              Obx(() => Column(
+                    children: [
+                      _infoRow('Total Bundles', '${controller.truckloadTotalBundles}'),
+                      const SizedBox(height: 12),
+                      _infoRow('Total Loads', '${controller.truckloadPlannedLoads}'),
+                      const SizedBox(height: 12),
+                      _infoRow('Total Weight', controller.truckloadTotalWeightText),
+                    ],
+                  )),
+              const SizedBox(height: 36),
+
+              // Truckload Summary Section
+              const Text('Truckload Summary', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+              const SizedBox(height: 16),
+              _buildTruckloadSummaryTable(),
+              const SizedBox(height: 36),
+
+              // Bundle Verification Section
+              const Text('Bundle Verification', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+              const SizedBox(height: 16),
+              _buildBundleVerificationTable(),
             ],
           ),
         ),
       ],
+    );
+  }
+
+  Widget _infoRow(String label, String value) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 200,
+          child: Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+        ),
+        Text(value, style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+      ],
+    );
+  }
+
+  Widget _buildTruckloadSummaryTable() {
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(
+              width: 780,
+              child: Column(
+                children: [
+                  // Header
+                  Container(
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF1F2937),
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+                    ),
+                    child: IntrinsicHeight(
+                      child: Row(
+                        children: const [
+                          _BoxTh(width: 50, child: Text('#', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold))),
+                          _BoxTh(width: 180, child: Text('Load ID', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold))),
+                          _BoxTh(width: 160, child: Text('Bundle', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold))),
+                          _BoxTh(width: 160, child: Text('Total Weight', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold))),
+                          _BoxTh(width: 100, child: Text('Ready', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold))),
+                          _BoxTh(width: 130, isLast: true, child: Text('Action', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold))),
+                        ],
+                      ),
+                    ),
+                  ),
+                  // Body
+                  Obx(() {
+                    final lists = controller.rawPackingLists;
+                    if (lists.isEmpty) {
+                      return const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('No load allocations available.')));
+                    }
+                    return ListView.separated(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: lists.length,
+                      separatorBuilder: (context, index) => const Divider(height: 1, color: Color(0xFFE5E7EB)),
+                      itemBuilder: (context, index) {
+                        final item = lists[index];
+                        final pNo = (item['packingListNo'] ?? 'PL-00${index + 1}').toString();
+                        final bundles = item['totalBundles']?.toString() ?? '—';
+                        final weight = item['totalWeight'] is num ? '${(item['totalWeight'] as num).toStringAsFixed(1)} LBS' : '—';
+                        
+                        return IntrinsicHeight(
+                          child: Row(
+                            children: [
+                              _BoxTd(width: 50, child: Text('${index + 1}', style: const TextStyle(fontSize: 13, color: Color(0xFF9CA3AF)))),
+                              _BoxTd(width: 180, child: Text(pNo, style: const TextStyle(fontSize: 13, color: AppColors.textPrimary))),
+                              _BoxTd(width: 160, child: Text(bundles, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary))),
+                              _BoxTd(width: 160, child: Text(weight, style: const TextStyle(fontSize: 13, color: Color(0xFF9CA3AF)))),
+                              _BoxTd(width: 100, child: const Icon(Icons.check, size: 18, color: Colors.black)),
+                              _BoxTd(
+                                width: 130,
+                                isLast: true,
+                                child: Center(
+                                  child: ElevatedButton(
+                                    onPressed: () => PackingListModalDialog.show(
+                                          context,
+                                          packingList: item,
+                                          allBundles: controller.rawBundles,
+                                          projectName: controller.displayProjectName,
+                                          planNumber: controller.displayPackingListPlanId,
+                                          showQr: false,
+                                        ),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFF64748B),
+                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                      elevation: 0,
+                                    ),
+                                    child: const Text('View', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white)),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBundleVerificationTable() {
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(
+              width: 1080,
+              child: Column(
+                children: [
+                  // Header
+                  Container(
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF1F2937),
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+                    ),
+                    child: IntrinsicHeight(
+                      child: Row(
+                        children: const [
+                          _BoxTh(width: 50, child: Text('#', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold))),
+                          _BoxTh(width: 170, child: Text('Bundle ID', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold))),
+                          _BoxTh(width: 160, child: Text('Parts', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold))),
+                          _BoxTh(width: 140, child: Text('Weight', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold))),
+                          _BoxTh(width: 180, child: Text('Packing List Generated', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold))),
+                          _BoxTh(width: 180, child: Text('QR Labels Generated', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold))),
+                          _BoxTh(width: 200, isLast: true, child: Text('Bundles Assigned to Truck', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold))),
+                        ],
+                      ),
+                    ),
+                  ),
+                  // Body
+                  Obx(() {
+                    final bundles = controller.rawBundles;
+                    if (bundles.isEmpty) {
+                      return const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('No bundles available.')));
+                    }
+                    return ListView.separated(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: bundles.length,
+                      separatorBuilder: (context, index) => const Divider(height: 1, color: Color(0xFFE5E7EB)),
+                      itemBuilder: (context, index) {
+                        final item = bundles[index];
+                        final bId = (item['bundleNo'] ?? item['bundleId'] ?? 'B-00${index + 1}').toString();
+                        final parts = (item['partsType'] ?? item['type'] ?? 'framing').toString();
+                        final weight = item['weight'] is num ? '${(item['weight'] as num).toStringAsFixed(1)} LBS' : '—';
+                        
+                        Widget checkIcon() => Container(
+                              padding: const EdgeInsets.all(2),
+                              decoration: const BoxDecoration(color: Color(0xFF4ADE80), shape: BoxShape.circle),
+                              child: const Icon(Icons.check, size: 12, color: Colors.white),
+                            );
+
+                        return IntrinsicHeight(
+                          child: Row(
+                            children: [
+                              _BoxTd(width: 50, child: Text('${index + 1}', style: const TextStyle(fontSize: 13, color: Color(0xFF9CA3AF)))),
+                              _BoxTd(width: 170, child: Text(bId, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary))),
+                              _BoxTd(width: 160, child: Text(parts, style: const TextStyle(fontSize: 13, color: Color(0xFF9CA3AF)))),
+                              _BoxTd(width: 140, child: Text(weight, style: const TextStyle(fontSize: 13, color: Color(0xFF9CA3AF)))),
+                              _BoxTd(width: 180, child: Center(child: checkIcon())),
+                              _BoxTd(width: 180, child: Center(child: checkIcon())),
+                              _BoxTd(width: 200, isLast: true, child: Center(child: checkIcon())),
+                            ],
+                          ),
+                        );
+                      },
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1972,16 +2181,16 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
       final id = (item['_id'] ?? item['id'] ?? pListNo).toString();
       final url = 'https://storage-material-vendor-deployment.vercel.app/packing-list/$id';
       final bytes = await FileExportService.qrPdf(
-        title: 'Packing List — $pListNo',
+        title: 'Packing List - $pListNo',
         payload: url,
       );
-      await FileExportService.savePdf(
+      final savedPath = await FileExportService.savePdf(
         fileName: 'packing_list_$pListNo',
         bytes: Uint8List.fromList(bytes),
       );
       CommonSnackbar.showSuccess(
         title: 'Download Successful',
-        message: 'Packing list PDF has been downloaded.',
+        message: 'Saved: $savedPath',
       );
     } catch (e) {
       CommonSnackbar.showError(
@@ -1995,40 +2204,22 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            AppBackButton(
-              onPressed: () => controller.goToStep(5),
-            ),
-            const SizedBox(width: 16),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
-                Text(
-                  'Create Freight Request',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  'Request freight pricing from carriers and compare competitive bids',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ],
+        _buildStepHeader(
+          backButton: AppBackButton(
+            onPressed: () => controller.goToStep(5),
+          ),
+          title: 'Create Freight Request',
+          subtitle:
+              'Request freight pricing from carriers and compare competitive bids',
+          actions: const [],
         ),
         const SizedBox(height: 24),
         LayoutBuilder(
           builder: (context, constraints) {
-            final isWide = constraints.maxWidth >= 960;
-            if (isWide) {
+            final availableWidth = constraints.maxWidth;
+            final isDesktopWide = availableWidth >= 1100;
+
+            if (isDesktopWide) {
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -2050,6 +2241,8 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
                 ],
               );
             }
+
+            // Clean vertical stacked layout for tablet screens (no horizontal scroll / right overflow cut-offs)
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -2374,7 +2567,7 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
             decoration: _cardDecoration(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -2382,45 +2575,54 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 32,
-                          height: 32,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFEFF6FF),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.local_shipping_outlined,
-                            color: Color(0xFF2563EB),
-                            size: 18,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: const [
-                            Text(
-                              'Select Carriers',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimary,
-                              ),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 32,
+                            height: 32,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFEFF6FF),
+                              shape: BoxShape.circle,
                             ),
-                            SizedBox(height: 2),
-                            Text(
-                              'Send bid request to carriers',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: AppColors.textSecondary,
-                              ),
+                            child: const Icon(
+                              Icons.local_shipping_outlined,
+                              color: Color(0xFF2563EB),
+                              size: 18,
                             ),
-                          ],
-                        ),
-                      ],
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: const [
+                                Text(
+                                  'Select Carriers',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                SizedBox(height: 2),
+                                Text(
+                                  'Send bid request to carriers',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     InkWell(
                       onTap: () => _showCarrierFilterDialog(context),
                       borderRadius: BorderRadius.circular(8),
@@ -2479,20 +2681,38 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
                 if (!loading && error.isEmpty && controller.availableCarriers.isNotEmpty && carriers.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 16),
-                    child: Column(
-                      children: [
-                        const Text('No carriers match filter.', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-                        TextButton(onPressed: controller.clearCarrierFilters, child: const Text('Clear Filter')),
-                      ],
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.filter_alt_off_outlined, size: 28, color: Color(0xFF94A3B8)),
+                          const SizedBox(height: 6),
+                          const Text('No carriers match filter.', style: TextStyle(fontSize: 12, color: AppColors.textSecondary, fontWeight: FontWeight.w500)),
+                          const SizedBox(height: 8),
+                          ElevatedButton.icon(
+                            onPressed: controller.clearCarrierFilters,
+                            icon: const Icon(Icons.refresh, size: 14),
+                            label: const Text('Clear Filter'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF2563EB),
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 if (carriers.isNotEmpty)
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 440),
+                  SizedBox(
+                    height: 125,
                     child: ListView.separated(
-                      shrinkWrap: true,
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
                       itemCount: carriers.length,
-                      separatorBuilder: (context, index) => const SizedBox(height: 10),
+                      separatorBuilder: (context, index) => const SizedBox(width: 12),
                       itemBuilder: (context, index) {
                         final carrier = carriers[index];
                         final id = (carrier['_id'] ?? '').toString();
@@ -2504,15 +2724,18 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
                         final onTimeRate = carrier['onTimeRate']?.toString() ?? '94%';
                         final serviceArea = carrier['serviceArea']?.toString() ?? 'Texas';
 
-                        return _buildCarrierSidebarItem(
-                          id: id,
-                          name: name,
-                          isSelected: isSelected,
-                          rating: rating,
-                          lastPrice: lastPrice,
-                          services: services,
-                          onTimeRate: onTimeRate,
-                          serviceArea: serviceArea,
+                        return SizedBox(
+                          width: 260,
+                          child: _buildCarrierSidebarItem(
+                            id: id,
+                            name: name,
+                            isSelected: isSelected,
+                            rating: rating,
+                            lastPrice: lastPrice,
+                            services: services,
+                            onTimeRate: onTimeRate,
+                            serviceArea: serviceArea,
+                          ),
                         );
                       },
                     ),
@@ -2593,9 +2816,20 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
                       }
                       _showEmailQuoteDialog(context);
                     },
-              icon: const Icon(Icons.send_rounded, size: 16),
+              icon: controller.actionLoading.value
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.send_rounded, size: 16),
               label: Text(
-                'Send to $selectedCount Carriers',
+                controller.actionLoading.value
+                    ? 'Sending...'
+                    : 'Send to $selectedCount Carriers',
                 style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
               ),
               style: ElevatedButton.styleFrom(
@@ -2675,6 +2909,7 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
@@ -2918,7 +3153,7 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
         await controller.uploadFreightDocument(result.first.name, await result.first.readAsBytes());
       }
     } catch (error) {
-      Get.snackbar('Upload failed', error.toString());
+      debugPrint('Upload failed: $error');
     }
   }
 
@@ -3039,6 +3274,7 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
                         const SizedBox(height: 6),
                         Obx(() => _formTextField(
                           controller: controller.bidDeadlineCtrl,
+                          readOnly: true,
                           suffixIcon: Icons.calendar_today,
                           hintText: 'dd/mm/yyyy, --:-- --',
                           errorText: controller.formErrors['bidDeadline'],
@@ -3452,6 +3688,7 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
                         const SizedBox(height: 6),
                         Obx(() => _formTextField(
                           controller: controller.pickupDateCtrl,
+                          readOnly: true,
                           hintText: 'dd/mm/yyyy',
                           prefixIcon: Icons.calendar_today_outlined,
                           suffixIcon: Icons.calendar_month,
@@ -3477,6 +3714,7 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
                         const SizedBox(height: 6),
                         _formTextField(
                           controller: controller.pickupTimeCtrl,
+                          readOnly: true,
                           hintText: '--:-- --',
                           prefixIcon: Icons.access_time,
                           suffixIcon: Icons.access_time,
@@ -3501,6 +3739,7 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
                         const SizedBox(height: 6),
                         Obx(() => _formTextField(
                           controller: controller.deliveryDateCtrl,
+                          readOnly: true,
                           hintText: 'dd/mm/yyyy',
                           prefixIcon: Icons.calendar_today_outlined,
                           suffixIcon: Icons.calendar_month,
@@ -3526,6 +3765,7 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
                         const SizedBox(height: 6),
                         _formTextField(
                           controller: controller.deliveryTimeCtrl,
+                          readOnly: true,
                           hintText: '--:-- --',
                           prefixIcon: Icons.access_time,
                           suffixIcon: Icons.access_time,
@@ -3609,7 +3849,12 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
               const SizedBox(height: 6),
               Obx(() => _formTextField(
                 controller: controller.pickupPhoneCtrl,
-                prefixIcon: Icons.person_outline,
+                hintText: 'e.g., +1 (512) 555-0199',
+                prefixIcon: Icons.phone_outlined,
+                keyboardType: TextInputType.phone,
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[\d\+\-\(\)\s]')),
+                ],
                 errorText: controller.formErrors['pickupPhone'],
                 onChanged: (_) => controller.clearFormError('pickupPhone'),
               )),
@@ -3646,12 +3891,18 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
       Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         backgroundColor: Colors.white,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
         child: Container(
-          width: 440,
+          width: 480,
+          constraints: const BoxConstraints(maxWidth: 500),
           padding: const EdgeInsets.all(24),
           child: StatefulBuilder(
             builder: (context, setDialogState) {
+              final hasAnyFilter = tempEquipment.isNotEmpty ||
+                  tempRegion.isNotEmpty ||
+                  (tempRating != null && tempRating! > 0) ||
+                  controller.activeFiltersCount > 0;
+
               Widget buildOptionItem({
                 required String label,
                 required bool isSelected,
@@ -3683,14 +3934,17 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
                                     width: 2,
                                   ),
                           ),
+                          child: isSelected
+                              ? const Icon(Icons.check, size: 12, color: Colors.white)
+                              : null,
                         ),
                         const SizedBox(width: 8),
                         Text(
                           label,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                            color: Color(0xFF1E293B),
+                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                            color: const Color(0xFF1E293B),
                           ),
                         ),
                       ],
@@ -3703,13 +3957,44 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Carrier Filter',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF1E293B),
-                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Carrier Filter',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF1E293B),
+                        ),
+                      ),
+                      if (hasAnyFilter)
+                        TextButton.icon(
+                          onPressed: () {
+                            setDialogState(() {
+                              tempEquipment = '';
+                              tempRegion = '';
+                              tempRating = null;
+                            });
+                            controller.clearCarrierFilters();
+                            Get.back();
+                          },
+                          icon: const Icon(Icons.refresh, size: 14, color: Color(0xFFEF4444)),
+                          label: const Text(
+                            'Clear All',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFFEF4444),
+                            ),
+                          ),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 20),
 
@@ -3723,7 +4008,9 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Row(
+                  Wrap(
+                    spacing: 16,
+                    runSpacing: 8,
                     children: [
                       buildOptionItem(
                         label: 'Equipment 1',
@@ -3736,7 +4023,6 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
                           });
                         },
                       ),
-                      const SizedBox(width: 16),
                       buildOptionItem(
                         label: 'Equipment 2',
                         isSelected: tempEquipment == 'Equipment 2',
@@ -3748,7 +4034,6 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
                           });
                         },
                       ),
-                      const SizedBox(width: 16),
                       buildOptionItem(
                         label: 'Equipment 3',
                         isSelected: tempEquipment == 'Equipment 3',
@@ -3780,7 +4065,9 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Row(
+                  Wrap(
+                    spacing: 16,
+                    runSpacing: 8,
                     children: [
                       buildOptionItem(
                         label: 'Region 1',
@@ -3792,7 +4079,6 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
                           });
                         },
                       ),
-                      const SizedBox(width: 16),
                       buildOptionItem(
                         label: 'Region 2',
                         isSelected: tempRegion == 'Region 2',
@@ -3803,7 +4089,6 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
                           });
                         },
                       ),
-                      const SizedBox(width: 16),
                       buildOptionItem(
                         label: 'Region 3',
                         isSelected: tempRegion == 'Region 3',
@@ -3834,20 +4119,19 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Row(
+                  Wrap(
+                    spacing: 14,
+                    runSpacing: 8,
                     children: [1, 2, 3, 4, 5].map((rating) {
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 18),
-                        child: buildOptionItem(
-                          label: '$rating',
-                          isSelected: tempRating == rating,
-                          onTap: () {
-                            setDialogState(() {
-                              tempRating =
-                                  tempRating == rating ? null : rating;
-                            });
-                          },
-                        ),
+                      return buildOptionItem(
+                        label: '$rating',
+                        isSelected: tempRating == rating,
+                        onTap: () {
+                          setDialogState(() {
+                            tempRating =
+                                tempRating == rating ? null : rating;
+                          });
+                        },
                       );
                     }).toList(),
                   ),
@@ -3855,8 +4139,34 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
 
                   // Actions
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisAlignment: MainAxisAlignment.end,
                     children: [
+                      TextButton(
+                        onPressed: () {
+                          setDialogState(() {
+                            tempEquipment = '';
+                            tempRegion = '';
+                            tempRating = null;
+                          });
+                          controller.clearCarrierFilters();
+                          Get.back();
+                        },
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFF64748B),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                        ),
+                        child: const Text(
+                          'Reset',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
                       OutlinedButton(
                         onPressed: () => Get.back(),
                         style: OutlinedButton.styleFrom(
@@ -3866,7 +4176,7 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 24,
+                            horizontal: 20,
                             vertical: 12,
                           ),
                         ),
@@ -3878,7 +4188,7 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: 12),
                       ElevatedButton(
                         onPressed: () {
                           controller.applyCarrierFilters(
@@ -3966,6 +4276,8 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
     String? suffix,
     int maxLines = 1,
     String? errorText,
+    TextInputType? keyboardType,
+    List<TextInputFormatter>? inputFormatters,
   }) {
     final hasError = errorText != null && errorText.isNotEmpty;
     return Column(
@@ -3999,6 +4311,8 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
                   onTap: onTap,
                   onChanged: onChanged,
                   maxLines: maxLines,
+                  keyboardType: keyboardType,
+                  inputFormatters: inputFormatters,
                   style: const TextStyle(
                     fontSize: 12,
                     color: AppColors.textPrimary,
@@ -4320,33 +4634,58 @@ class LoadPlanningWorkflowView extends GetView<LoadPlanningWorkflowController> {
               ),
               const SizedBox(height: 24),
 
-              // Centered Submit Button
+              // Centered Submit Button matching Screenshot 2
               Center(
-                child: SizedBox(
-                  height: 42,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Get.back();
-                      controller.submitFreightRequest(isDraft: false);
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2563EB),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                child: Obx(() {
+                  final isSubmitting = controller.actionLoading.value;
+                  return SizedBox(
+                    height: 42,
+                    child: ElevatedButton(
+                      onPressed: isSubmitting
+                          ? null
+                          : () async {
+                              final carriersCount =
+                                  controller.selectedCarriers.length;
+                              await controller.submitFreightRequest(
+                                isDraft: false,
+                                onSuccess: (String deliveryId, int count) {
+                                  // Open Success dialog matching Screenshot 3
+                                  FreightRequestSentSuccessDialog.show(
+                                    carrierCount: count > 0 ? count : carriersCount,
+                                    deliveryId: deliveryId,
+                                    projectName: controller.projectName,
+                                    vendorName: controller.vendorName,
+                                  );
+                                },
+                              );
+                            },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: isSubmitting
+                            ? const Color(0xFF818CF8)
+                            : const Color(0xFF2563EB),
+                        disabledBackgroundColor: const Color(0xFF818CF8),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 32,
+                          vertical: 11,
+                        ),
                       ),
-                      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 11),
-                    ),
-                    child: const Text(
-                      'Submit your quote to Carriers',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                      child: Text(
+                        isSubmitting
+                            ? 'Submitting...'
+                            : 'Submit your quote to Carriers',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
-                  ),
-                ),
+                  );
+                }),
               ),
             ],
           ),
@@ -5332,3 +5671,44 @@ class _GmailEnvelopePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
+
+class _BoxTh extends StatelessWidget {
+  final double width;
+  final Widget child;
+  final bool isLast;
+
+  const _BoxTh({required this.width, required this.child, this.isLast = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: BoxDecoration(
+        border: isLast ? null : const Border(right: BorderSide(color: Color(0xFF374151), width: 1)),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _BoxTd extends StatelessWidget {
+  final double width;
+  final Widget child;
+  final bool isLast;
+
+  const _BoxTd({required this.width, required this.child, this.isLast = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: BoxDecoration(
+        border: isLast ? null : const Border(right: BorderSide(color: Color(0xFFE5E7EB), width: 1)),
+      ),
+      child: child,
+    );
+  }
+}
+

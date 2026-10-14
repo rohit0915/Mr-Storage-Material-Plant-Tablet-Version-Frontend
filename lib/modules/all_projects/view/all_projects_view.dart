@@ -347,225 +347,302 @@ class AllProjectsView extends GetView<AllProjectsController> {
         ),
         child: Column(
           children: [
-            // Table Header
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: const BoxDecoration(
-                color: Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
-              ),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: Obx(() => Checkbox(
-                          value: controller.selectAll.value,
-                          onChanged: controller.toggleSelectAll,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-                          activeColor: AppColors.primary,
-                        )),
-                  ),
-                  const SizedBox(width: 16),
-                  const Expanded(
-                    flex: 3,
-                    child: Text(
-                      'Project Name',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(
+                width: 1060,
+                child: Column(
+                  children: [
+                    // Table Header
+                    Container(
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+                        border: Border(bottom: BorderSide(color: AppColors.divider)),
                       ),
-                    ),
-                  ),
-                  const Expanded(
-                    flex: 2,
-                    child: Text(
-                      'Building',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 2,
-                    child: Row(
-                      children: const [
-                        Text(
-                          'Start Date',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        SizedBox(width: 4),
-                        Icon(Icons.swap_vert, size: 14, color: AppColors.textHint),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    flex: 2,
-                    child: Row(
-                      children: const [
-                        Text(
-                          'Stage',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        SizedBox(width: 4),
-                        Icon(Icons.swap_vert, size: 14, color: AppColors.textHint),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    flex: 2,
-                    child: Row(
-                      children: const [
-                        Text(
-                          'Progress',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        SizedBox(width: 4),
-                        Icon(Icons.swap_vert, size: 14, color: AppColors.textHint),
-                      ],
-                    ),
-                  ),
-                  const Expanded(
-                    flex: 3,
-                    child: Text(
-                      'Status',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 80), // Actions column width
-                ],
-              ),
-            ),
-            const Divider(height: 1, color: AppColors.divider),
-            // Table Rows
-            ...List.generate(controller.projects.length, (index) {
-              final item = controller.projects[index];
-              return Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: Checkbox(
-                            value: item.isSelected,
-                            onChanged: (_) => controller.toggleSelectRow(index),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-                            activeColor: AppColors.primary,
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          flex: 3,
-                          child: Text(
-                            item.projectName,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          flex: 2,
-                          child: Text(
-                            item.buildingCount,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          flex: 2,
-                          child: Text(
-                            item.startDate,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          flex: 2,
-                          child: Text(
-                            item.stage,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          flex: 2,
-                          child: Text(
-                            item.progress,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          flex: 3,
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: _buildStatusBadge(item.status, item.statusType),
-                          ),
-                        ),
-                        SizedBox(
-                          width: 80,
-                          child: ElevatedButton(
-                            onPressed: () => Get.toNamed(AppRoutes.projectDetails, parameters: {'id': item.id}),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF3B82F6),
-                              elevation: 0,
-                              minimumSize: const Size(64, 30),
-                              padding: EdgeInsets.zero,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                            ),
-                            child: const Text(
-                              'View',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
+                      child: IntrinsicHeight(
+                        child: Row(
+                          children: [
+                            _buildGridTh(
+                              width: 50,
+                              child: Center(
+                                child: SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: Obx(() => Checkbox(
+                                        value: controller.selectAll.value,
+                                        onChanged: controller.toggleSelectAll,
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                                        activeColor: AppColors.primary,
+                                      )),
+                                ),
                               ),
                             ),
+                            _buildGridTh(
+                              width: 220,
+                              child: const Text(
+                                'Project Name',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                            _buildGridTh(
+                              width: 120,
+                              child: const Text(
+                                'Building',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                            _buildGridTh(
+                              width: 140,
+                              child: Row(
+                                children: const [
+                                  Text(
+                                    'Start Date',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                  SizedBox(width: 4),
+                                  Icon(Icons.swap_vert, size: 14, color: AppColors.textHint),
+                                ],
+                              ),
+                            ),
+                            _buildGridTh(
+                              width: 130,
+                              child: Row(
+                                children: const [
+                                  Text(
+                                    'Stage',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                  SizedBox(width: 4),
+                                  Icon(Icons.swap_vert, size: 14, color: AppColors.textHint),
+                                ],
+                              ),
+                            ),
+                            _buildGridTh(
+                              width: 130,
+                              child: Row(
+                                children: const [
+                                  Text(
+                                    'Progress',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                  SizedBox(width: 4),
+                                  Icon(Icons.swap_vert, size: 14, color: AppColors.textHint),
+                                ],
+                              ),
+                            ),
+                            _buildGridTh(
+                              width: 180,
+                              child: const Text(
+                                'Status',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                            _buildGridTh(
+                              width: 90,
+                              isLast: true,
+                              child: const Text(
+                                'Actions',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    // Table Rows
+                    ...List.generate(controller.projects.length, (index) {
+                      final item = controller.projects[index];
+                      return Container(
+                        decoration: BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(
+                              color: index == controller.projects.length - 1 ? Colors.transparent : AppColors.divider,
+                            ),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  if (index < controller.projects.length - 1)
-                    const Divider(height: 1, color: AppColors.divider),
-                ],
-              );
-            }),
+                        child: IntrinsicHeight(
+                          child: Row(
+                            children: [
+                              _buildGridTd(
+                                width: 50,
+                                child: Center(
+                                  child: SizedBox(
+                                    width: 24,
+                                    height: 24,
+                                    child: Checkbox(
+                                      value: item.isSelected,
+                                      onChanged: (_) => controller.toggleSelectRow(index),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                                      activeColor: AppColors.primary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              _buildGridTd(
+                                width: 220,
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    item.projectName,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              _buildGridTd(
+                                width: 120,
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    item.buildingCount,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              _buildGridTd(
+                                width: 140,
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    item.startDate,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              _buildGridTd(
+                                width: 130,
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    item.stage,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              _buildGridTd(
+                                width: 130,
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    item.progress,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              _buildGridTd(
+                                width: 180,
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: _buildStatusBadge(item.status, item.statusType),
+                                ),
+                              ),
+                              _buildGridTd(
+                                width: 90,
+                                isLast: true,
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: SizedBox(
+                                    width: 70,
+                                    child: ElevatedButton(
+                                      onPressed: () => Get.toNamed(AppRoutes.projectDetails, parameters: {'id': item.id}),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: const Color(0xFF3B82F6),
+                                        elevation: 0,
+                                        minimumSize: const Size(64, 30),
+                                        padding: EdgeInsets.zero,
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                      ),
+                                      child: const Text(
+                                        'View',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildGridTh({required double width, required Widget child, bool isLast = false}) {
+    return Container(
+      width: width,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: BoxDecoration(
+        border: isLast ? null : const Border(right: BorderSide(color: AppColors.divider, width: 1)),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _buildGridTd({required double width, required Widget child, bool isLast = false}) {
+    return Container(
+      width: width,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: BoxDecoration(
+        border: isLast ? null : const Border(right: BorderSide(color: AppColors.divider, width: 1)),
+      ),
+      child: child,
     );
   }
 

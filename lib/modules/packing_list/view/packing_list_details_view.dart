@@ -87,6 +87,11 @@ class PackingListDetailsView extends GetView<PackingListController> {
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: DataTable(
+                          border: TableBorder.all(
+                            color: const Color(0xFFE2E8F0),
+                            width: 1,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
                           columns: const [
                             DataColumn(label: Text('Bundle')),
                             DataColumn(label: Text('Profile')),

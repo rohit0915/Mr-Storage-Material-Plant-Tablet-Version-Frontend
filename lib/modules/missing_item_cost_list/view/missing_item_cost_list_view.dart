@@ -334,147 +334,163 @@ class MissingItemCostListView extends GetView<MissingItemCostController> {
           ),
           const Divider(height: 1, color: Color(0xFFE2E8F0)),
 
-          // Header
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            color: const Color(0xFFF8FAFC),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 32,
-                  child: Checkbox(
-                    value: controller.selectAll.value,
-                    onChanged: controller.toggleSelectAll,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    side: const BorderSide(color: Color(0xFFCBD5E1)),
-                  ),
-                ),
-                _buildTh('Part Name', flex: 2),
-                _buildTh('Part Colour', flex: 1, sortable: true),
-                _buildTh('Cost Unit', flex: 1, sortable: true),
-                _buildTh('Cost', flex: 1, sortable: true),
-                _buildTh('Current Market Cost', flex: 2, sortable: true),
-                _buildTh('Description', flex: 2, sortable: true),
-                const SizedBox(
-                  width: 60,
-                  child: Text(
-                    'Actions',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF334155),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1, color: Color(0xFFE2E8F0)),
-
-          // Rows
-          Obx(
-            () => ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: controller.filteredItems.length,
-              separatorBuilder: (ctx, idx) =>
-                  const Divider(height: 1, color: Color(0xFFF1F5F9)),
-              itemBuilder: (ctx, index) {
-                final item = controller.filteredItems[index];
-                return Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 32,
-                        child: Checkbox(
-                          value: item.isSelected,
-                          onChanged: (val) =>
-                              controller.toggleSelectItem(item, val),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          side: const BorderSide(color: Color(0xFFCBD5E1)),
-                        ),
-                      ),
-                      _buildTd(item.partName, flex: 2, isBold: true),
-                      _buildTd(item.partColor, flex: 1),
-                      _buildTd(item.costUnit, flex: 1),
-
-                      // Cost Column - Light Red/Pink Highlight for "Missing"
-                      Expanded(
-                        flex: 1,
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFFE4E6),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(
+              width: 1100,
+              child: Column(
+                children: [
+                  // Header
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    color: const Color(0xFFF8FAFC),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 32,
+                          child: Checkbox(
+                            value: controller.selectAll.value,
+                            onChanged: controller.toggleSelectAll,
+                            shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(4),
                             ),
-                            child: const Text(
-                              'Missing',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFFE11D48),
-                              ),
-                            ),
+                            side: const BorderSide(color: Color(0xFFCBD5E1)),
                           ),
                         ),
-                      ),
-
-                      _buildTd(
-                        item.currentMarketCost != null
-                            ? '\$${item.currentMarketCost}'
-                            : '-',
-                        flex: 2,
-                      ),
-                      _buildTd(item.description, flex: 2),
-
-                      // Add Action Button
-                      SizedBox(
-                        width: 60,
-                        child: ElevatedButton(
-                          onPressed: () => controller.openAddCostForItemDialog(
-                            context,
-                            item,
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF2563EB),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 6,
-                            ),
-                            elevation: 0,
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                          ),
-                          child: const Text(
-                            'Add',
+                        _buildTh('Part Name', flex: 2),
+                        _buildTh('Part Colour', flex: 1, sortable: true),
+                        _buildTh('Cost Unit', flex: 1, sortable: true),
+                        _buildTh('Cost', flex: 1, sortable: true),
+                        _buildTh('Current Market Cost', flex: 2, sortable: true),
+                        _buildTh('Description', flex: 2, sortable: true),
+                        const SizedBox(
+                          width: 60,
+                          child: Text(
+                            'Actions',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                              color: Color(0xFF334155),
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                );
-              },
+                  const Divider(height: 1, color: Color(0xFFE2E8F0)),
+
+                  // Rows
+                  Obx(
+                    () => ListView.separated(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: controller.filteredItems.length,
+                      separatorBuilder: (ctx, idx) =>
+                          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                      itemBuilder: (ctx, index) {
+                        final item = controller.filteredItems[index];
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: 32,
+                                child: Checkbox(
+                                  value: item.isSelected,
+                                  onChanged: (val) =>
+                                      controller.toggleSelectItem(item, val),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  side: const BorderSide(color: Color(0xFFCBD5E1)),
+                                ),
+                              ),
+                              _buildTd(item.partName, flex: 2, isBold: true),
+                              _buildTd(item.partColor, flex: 1),
+                              _buildTd(item.costUnit, flex: 1),
+
+                              // Cost Column - Light Red/Pink Highlight for "Missing"
+                              Expanded(
+                                flex: 1,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                                  decoration: const BoxDecoration(
+                                    border: Border(right: BorderSide(color: Color(0xFFE2E8F0), width: 1)),
+                                  ),
+                                  child: Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 4,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFFE4E6),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: const Text(
+                                        'Missing',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: Color(0xFFE11D48),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+
+                              _buildTd(
+                                item.currentMarketCost != null
+                                    ? '\$${item.currentMarketCost}'
+                                    : '-',
+                                flex: 2,
+                              ),
+                              _buildTd(item.description, flex: 2),
+
+                              // Add Action Button
+                              SizedBox(
+                                width: 60,
+                                child: ElevatedButton(
+                                  onPressed: () => controller.openAddCostForItemDialog(
+                                    context,
+                                    item,
+                                  ),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF2563EB),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 6,
+                                    ),
+                                    elevation: 0,
+                                    minimumSize: Size.zero,
+                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'Add',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -485,21 +501,30 @@ class MissingItemCostListView extends GetView<MissingItemCostController> {
   Widget _buildTh(String title, {int flex = 1, bool sortable = false}) {
     return Expanded(
       flex: flex,
-      child: Row(
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF334155),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: const BoxDecoration(
+          border: Border(right: BorderSide(color: Color(0xFFE2E8F0), width: 1)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF334155),
+                ),
+              ),
             ),
-          ),
-          if (sortable) ...[
-            const SizedBox(width: 4),
-            const Icon(Icons.swap_vert, size: 12, color: Color(0xFF94A3B8)),
+            if (sortable) ...[
+              const SizedBox(width: 2),
+              const Icon(Icons.swap_vert, size: 12, color: Color(0xFF94A3B8)),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -507,12 +532,19 @@ class MissingItemCostListView extends GetView<MissingItemCostController> {
   Widget _buildTd(String text, {int flex = 1, bool isBold = false}) {
     return Expanded(
       flex: flex,
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: isBold ? FontWeight.bold : FontWeight.w400,
-          color: const Color(0xFF334155),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: const BoxDecoration(
+          border: Border(right: BorderSide(color: Color(0xFFE2E8F0), width: 1)),
+        ),
+        child: Text(
+          text,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: isBold ? FontWeight.bold : FontWeight.w400,
+            color: const Color(0xFF334155),
+          ),
         ),
       ),
     );

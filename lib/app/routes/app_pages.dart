@@ -83,6 +83,10 @@ import '../../modules/freight_carriers/view/freight_carriers_view.dart';
 import '../../modules/freight_carriers/view/add_freight_carrier_view.dart';
 import '../../modules/chat/binding/chat_binding.dart';
 import '../../modules/chat/view/chat_view.dart';
+import '../../modules/profile/binding/profile_binding.dart';
+import '../../modules/profile/view/profile_view.dart';
+import '../../modules/settings/binding/settings_binding.dart';
+import '../../modules/settings/view/settings_view.dart';
 import 'auth_middleware.dart';
 import 'app_routes.dart';
 
@@ -327,6 +331,16 @@ class AppPages {
       name: AppRoutes.chat,
       page: () => const ChatView(),
       binding: ChatBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.profile,
+      page: () => const ProfileView(),
+      binding: ProfileBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.settings,
+      page: () => const SettingsView(),
+      binding: SettingsBinding(),
     ),
   ];
 }

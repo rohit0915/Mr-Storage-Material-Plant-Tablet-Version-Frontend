@@ -115,7 +115,7 @@ class CustomerInfoController extends GetxController {
         ),
       );
     } catch (error) {
-      Get.snackbar('Unable to load customers', error.toString());
+      print('Unable to load customers: $error');
     } finally {
       isLoading.value = false;
     }

@@ -38,18 +38,26 @@ class LoadPlanningController extends GetxController {
   final currentPage = 1.obs;
   final rowsPerPage = 10.obs;
   final totalProjects = 0.obs;
+  final isTableLoading = false.obs;
   Worker? searchWorker;
   int requestVersion = 0;
   int get totalPages => (totalProjects.value / rowsPerPage.value).ceil().clamp(1, 1000000);
-  void changePage(int page) { currentPage.value = page; loadProjectsData(); }
-  void changeRowsPerPage(int rows) { rowsPerPage.value = rows; changePage(1); }
+  void changePage(int page, {bool isSearchOrFilter = false}) {
+    currentPage.value = page;
+    loadProjectsData(isSearchOrFilter: isSearchOrFilter);
+  }
+  void changeRowsPerPage(int rows) { rowsPerPage.value = rows; changePage(1, isSearchOrFilter: true); }
   @override
   void onClose() { searchWorker?.dispose(); super.onClose(); }
 
   @override
   void onInit() {
     super.onInit();
-    searchWorker = debounce(searchQuery, (_) => changePage(1), time: const Duration(milliseconds: 350));
+    searchWorker = debounce(
+      searchQuery,
+      (_) => changePage(1, isSearchOrFilter: true),
+      time: const Duration(milliseconds: 500),
+    );
     selectedProjectId.value = Get.parameters['id'] ?? '';
     selectedProjectName.value = Get.parameters['name'] ?? '';
     if (selectedProjectId.value.isEmpty) {
@@ -59,9 +67,13 @@ class LoadPlanningController extends GetxController {
     }
   }
 
-  Future<void> loadProjectsData() async {
+  Future<void> loadProjectsData({bool isSearchOrFilter = false}) async {
     final version = ++requestVersion;
-    isLoading.value = true;
+    if (isSearchOrFilter || projectsList.isNotEmpty) {
+      isTableLoading.value = true;
+    } else {
+      isLoading.value = true;
+    }
     errorMessage.value = '';
     try {
       final data = await repository.fetchProjects(page: currentPage.value, limit: rowsPerPage.value, search: searchQuery.value);
@@ -121,7 +133,10 @@ class LoadPlanningController extends GetxController {
       errorMessage.value = e.toString();
       projectsList.clear();
     } finally {
-      if (version == requestVersion) isLoading.value = false;
+      if (version == requestVersion) {
+        isLoading.value = false;
+        isTableLoading.value = false;
+      }
     }
   }
 

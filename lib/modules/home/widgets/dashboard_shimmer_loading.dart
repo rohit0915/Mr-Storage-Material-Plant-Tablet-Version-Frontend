@@ -213,7 +213,7 @@ class DashboardShimmerLoading extends StatelessWidget {
             ),
             const SizedBox(height: 20),
 
-            // 6. Drawing Approval Status Data Table Placeholder
+            // 6. Shipper Quotation Approval Status Data Table Placeholder
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(

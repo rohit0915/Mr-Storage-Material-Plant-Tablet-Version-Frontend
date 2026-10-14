@@ -129,7 +129,7 @@ class ProjectDetailsView extends GetView<ProjectDetailsController> {
             ),
           );
 
-          final uploadBomButton = ElevatedButton.icon(
+          final uploadBomButton = OutlinedButton.icon(
             onPressed: () {
               controller.resetUpload();
               Get.dialog(
@@ -141,19 +141,19 @@ class ProjectDetailsView extends GetView<ProjectDetailsController> {
             icon: const Icon(
               Icons.upload_outlined,
               size: 18,
-              color: Colors.white,
+              color: Color(0xFF2563EB),
             ),
             label: const Text(
               'Upload BOM File',
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: Color(0xFF2563EB),
               ),
             ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2563EB),
-              elevation: 0,
+            style: OutlinedButton.styleFrom(
+              backgroundColor: Colors.white,
+              side: const BorderSide(color: Color(0xFF2563EB)),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -164,7 +164,7 @@ class ProjectDetailsView extends GetView<ProjectDetailsController> {
             ),
           );
 
-          final uploadDrawingButton = ElevatedButton.icon(
+          final uploadDrawingButton = OutlinedButton.icon(
             onPressed: () => Get.dialog(
               UploadDrawingsDialog(
                 onUploaded: controller.loadProjectDetails,
@@ -173,19 +173,19 @@ class ProjectDetailsView extends GetView<ProjectDetailsController> {
             icon: const Icon(
               Icons.upload_outlined,
               size: 18,
-              color: Colors.white,
+              color: Color(0xFF2563EB),
             ),
             label: const Text(
               'Upload Drawing File',
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: Color(0xFF2563EB),
               ),
             ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2563EB),
-              elevation: 0,
+            style: OutlinedButton.styleFrom(
+              backgroundColor: Colors.white,
+              side: const BorderSide(color: Color(0xFF2563EB)),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -1047,184 +1047,290 @@ class ProjectDetailsView extends GetView<ProjectDetailsController> {
                 ),
               ),
               const Divider(height: 1, color: AppColors.divider),
-              // Table Columns Header
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
-                color: const Color(0xFFF8FAFC),
-                child: Row(
-                  children: const [
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        'Invoice Number',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textSecondary,
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width: 900,
+                  child: Column(
+                    children: [
+                      // Table Columns Header
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
                         ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        'Due Date',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        'Amount',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        'Paid',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        'Amount Due',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        'Status',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Divider(height: 1, color: AppColors.divider),
-              // Invoice Rows
-              ...List.generate(controller.invoices.length, (index) {
-                final item = controller.invoices[index];
-                return Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            flex: 2,
-                            child: Text(
-                              item.invoiceNumber,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFFF97316),
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            flex: 2,
-                            child: Text(
-                              item.dueDate,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            flex: 2,
-                            child: Text(
-                              item.amount,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            flex: 2,
-                            child: Text(
-                              item.paid,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            flex: 2,
-                            child: Text(
-                              item.amountDue,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            flex: 2,
-                            child: Align(
-                              alignment: Alignment.centerLeft,
+                        color: const Color(0xFFF8FAFC),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              flex: 2,
                               child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 3,
+                                padding: const EdgeInsets.only(right: 6),
+                                decoration: const BoxDecoration(
+                                  border: Border(
+                                    right: BorderSide(color: Color(0xFFE2E8F0)),
+                                  ),
                                 ),
-                                decoration: BoxDecoration(
-                                  color: item.isPaid
-                                      ? AppColors.badgeGreenBg
-                                      : AppColors.badgeRedBg,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  item.isPaid ? 'Paid' : 'Unpaid',
+                                child: const Text(
+                                  'Invoice Number',
                                   style: TextStyle(
-                                    fontSize: 10,
+                                    fontSize: 11,
                                     fontWeight: FontWeight.bold,
-                                    color: item.isPaid
-                                        ? AppColors.badgeGreenText
-                                        : AppColors.badgeRedText,
+                                    color: AppColors.textSecondary,
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                            Expanded(
+                              flex: 2,
+                              child: Container(
+                                padding: const EdgeInsets.only(right: 6),
+                                decoration: const BoxDecoration(
+                                  border: Border(
+                                    right: BorderSide(color: Color(0xFFE2E8F0)),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Due Date',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: Container(
+                                padding: const EdgeInsets.only(right: 6),
+                                decoration: const BoxDecoration(
+                                  border: Border(
+                                    right: BorderSide(color: Color(0xFFE2E8F0)),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Amount',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: Container(
+                                padding: const EdgeInsets.only(right: 6),
+                                decoration: const BoxDecoration(
+                                  border: Border(
+                                    right: BorderSide(color: Color(0xFFE2E8F0)),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Paid',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: Container(
+                                padding: const EdgeInsets.only(right: 6),
+                                decoration: const BoxDecoration(
+                                  border: Border(
+                                    right: BorderSide(color: Color(0xFFE2E8F0)),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Amount Due',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: Container(
+                                padding: const EdgeInsets.only(right: 6),
+                                decoration: const BoxDecoration(
+                                  border: Border(
+                                    right: BorderSide(color: Color(0xFFE2E8F0)),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Status',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    if (index < controller.invoices.length - 1)
                       const Divider(height: 1, color: AppColors.divider),
-                  ],
-                );
-              }),
+                      // Invoice Rows
+                      ...List.generate(controller.invoices.length, (index) {
+                        final item = controller.invoices[index];
+                        return Column(
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    flex: 2,
+                                    child: Container(
+                                      padding: const EdgeInsets.only(right: 6),
+                                      decoration: const BoxDecoration(
+                                        border: Border(
+                                          right: BorderSide(color: Color(0xFFE2E8F0)),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        item.invoiceNumber,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFFF97316),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    flex: 2,
+                                    child: Container(
+                                      padding: const EdgeInsets.only(right: 6),
+                                      decoration: const BoxDecoration(
+                                        border: Border(
+                                          right: BorderSide(color: Color(0xFFE2E8F0)),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        item.dueDate,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    flex: 2,
+                                    child: Container(
+                                      padding: const EdgeInsets.only(right: 6),
+                                      decoration: const BoxDecoration(
+                                        border: Border(
+                                          right: BorderSide(color: Color(0xFFE2E8F0)),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        item.amount,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    flex: 2,
+                                    child: Container(
+                                      padding: const EdgeInsets.only(right: 6),
+                                      decoration: const BoxDecoration(
+                                        border: Border(
+                                          right: BorderSide(color: Color(0xFFE2E8F0)),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        item.paid,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    flex: 2,
+                                    child: Container(
+                                      padding: const EdgeInsets.only(right: 6),
+                                      decoration: const BoxDecoration(
+                                        border: Border(
+                                          right: BorderSide(color: Color(0xFFE2E8F0)),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        item.amountDue,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    flex: 2,
+                                    child: Container(
+                                      padding: const EdgeInsets.only(right: 6),
+                                      decoration: const BoxDecoration(
+                                        border: Border(
+                                          right: BorderSide(color: Color(0xFFE2E8F0)),
+                                        ),
+                                      ),
+                                      child: Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: item.isPaid
+                                                ? AppColors.badgeGreenBg
+                                                : AppColors.badgeRedBg,
+                                            borderRadius: BorderRadius.circular(12),
+                                          ),
+                                          child: Text(
+                                            item.isPaid ? 'Paid' : 'Unpaid',
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.bold,
+                                              color: item.isPaid
+                                                  ? AppColors.badgeGreenText
+                                                  : AppColors.badgeRedText,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (index < controller.invoices.length - 1)
+                              const Divider(height: 1, color: AppColors.divider),
+                          ],
+                        );
+                      }),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
         ),

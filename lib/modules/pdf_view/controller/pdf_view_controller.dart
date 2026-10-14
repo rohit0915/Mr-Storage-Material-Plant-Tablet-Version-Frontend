@@ -45,8 +45,8 @@ class PdfViewController extends GetxController {
   }
 
   Future<void> download() => _perform((bytes) async {
-    await FileExportService.savePdf(fileName: documentTitle.replaceFirst(RegExp(r'\.pdf$', caseSensitive: false), ''), bytes: bytes);
-    CommonSnackbar.showSuccess(title: 'PDF Downloaded', message: 'Document saved successfully.');
+    final savedPath = await FileExportService.savePdf(fileName: documentTitle.replaceFirst(RegExp(r'\.pdf$', caseSensitive: false), ''), bytes: bytes);
+    CommonSnackbar.showSuccess(title: 'PDF Downloaded', message: 'Saved: $savedPath');
   });
   Future<void> printDocument() => _perform((bytes) => FileExportService.printPdf(name: documentTitle, bytes: bytes));
   Future<void> shareDocument() => _perform((bytes) => FileExportService.sharePdf(fileName: documentTitle.replaceFirst(RegExp(r'\.pdf$', caseSensitive: false), ''), bytes: bytes));

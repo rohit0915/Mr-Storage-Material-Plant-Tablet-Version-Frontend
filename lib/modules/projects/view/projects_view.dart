@@ -38,18 +38,29 @@ class ProjectsView extends GetView<ProjectsController> {
                       const ProjectsHeader(),
 
                       // Stat Cards (Total Projects, Active Projects, Pending, Canceled)
-                      Obx(() => ProjectsStatCards(stats: controller.projectStats.toList())),
+                      Obx(
+                        () => ProjectsStatCards(
+                          stats: controller.projectStats.toList(),
+                        ),
+                      ),
 
                       // Toolbar (Import CSV, Export Data, Filter dropdowns)
                       const ProjectsToolbar(),
 
                       // Projects Data Table
-                      Obx(() => ProjectsDataTable(
-                            items: controller.projectItems.toList(),
-                            selectAll: controller.selectAllRows.value,
-                            onSelectAll: controller.toggleSelectAll,
-                            onSelectRow: controller.toggleRowSelect,
-                          )),
+                      Obx(
+                        () => ProjectsDataTable(
+                          items: controller.paginatedProjectItems,
+                          selectAll: controller.selectAllRows.value,
+                          onSelectAll: controller.toggleSelectAll,
+                          onSelectRow: controller.toggleRowSelect,
+                          currentPage: controller.currentPage.value,
+                          totalPages: controller.totalPages,
+                          rowsPerPage: controller.rowsPerPage.value,
+                          onPageChanged: controller.changePage,
+                          onRowsPerPageChanged: controller.changeRowsPerPage,
+                        ),
+                      ),
 
                       const SizedBox(height: 32),
                     ],

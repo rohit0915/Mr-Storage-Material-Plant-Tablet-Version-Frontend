@@ -441,23 +441,29 @@ class VendorDetailsView extends GetView<ShippersController> {
   }
 
   Widget _buildStatCell(String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF334155),
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF334155),
+            ),
           ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-        ),
-      ],
+          const SizedBox(height: 4),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+          ),
+        ],
+      ),
     );
   }
 
@@ -547,14 +553,15 @@ class VendorDetailsView extends GetView<ShippersController> {
               );
             }
 
+            final items = controller.paginatedOrderHistory;
             return ListView.separated(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemCount: controller.orderHistory.length,
+              itemCount: items.length,
               separatorBuilder: (ctx, idx) =>
                   const Divider(height: 1, color: Color(0xFFF1F5F9)),
               itemBuilder: (ctx, index) {
-                final item = controller.orderHistory[index];
+                final item = items[index];
                 return Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -586,21 +593,36 @@ class VendorDetailsView extends GetView<ShippersController> {
                             ),
                             decoration: BoxDecoration(
                               color: item.status.toLowerCase() == 'delivered' ||
-                                      item.status.toLowerCase() == 'completed'
+                                      item.status.toLowerCase() == 'completed' ||
+                                      item.status.toLowerCase() == 'approved'
                                   ? const Color(0xFFDCFCE7)
                                   : const Color(0xFFDBEAFE),
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: Text(
-                              item.status,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: item.status.toLowerCase() == 'delivered' ||
-                                        item.status.toLowerCase() == 'completed'
-                                    ? const Color(0xFF16A34A)
-                                    : const Color(0xFF2563EB),
-                              ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  item.status.toLowerCase(),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: item.status.toLowerCase() == 'delivered' ||
+                                            item.status.toLowerCase() == 'completed' ||
+                                            item.status.toLowerCase() == 'approved'
+                                        ? const Color(0xFF16A34A)
+                                        : const Color(0xFF2563EB),
+                                  ),
+                                ),
+                                if (item.status.toLowerCase() == 'approved') ...[
+                                  const SizedBox(width: 4),
+                                  const Icon(
+                                    Icons.check_circle_outline,
+                                    size: 13,
+                                    color: Color(0xFF16A34A),
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
                         ),
@@ -615,57 +637,83 @@ class VendorDetailsView extends GetView<ShippersController> {
           const Divider(height: 1, color: Color(0xFFE2E8F0)),
 
           // Footer Pagination
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              children: [
-                const Text(
-                  'Row Per Page  ',
-                  style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                ),
-                Container(
-                  height: 28,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFFCBD5E1)),
+          Obx(() {
+            final currentPage = controller.orderHistoryPage.value;
+            final totalPages = controller.orderHistoryTotalPages;
+            final rowsPerPage = controller.orderHistoryRowsPerPage.value;
+
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                children: [
+                  const Text(
+                    'Row Per Page  ',
+                    style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
                   ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<int>(
-                      value: 5,
-                      icon: const Icon(
-                        Icons.keyboard_arrow_down,
-                        size: 14,
-                        color: Color(0xFF64748B),
+                  Container(
+                    height: 28,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<int>(
+                        value: rowsPerPage,
+                        icon: const Icon(
+                          Icons.keyboard_arrow_down,
+                          size: 14,
+                          color: Color(0xFF64748B),
+                        ),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFF1E293B),
+                        ),
+                        onChanged: (v) {
+                          if (v != null) {
+                            controller.setOrderHistoryRowsPerPage(v);
+                          }
+                        },
+                        items: const [
+                          DropdownMenuItem(value: 5, child: Text('5')),
+                          DropdownMenuItem(value: 10, child: Text('10')),
+                          DropdownMenuItem(value: 20, child: Text('20')),
+                        ],
                       ),
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFF1E293B),
-                      ),
-                      onChanged: (v) {},
-                      items: const [
-                        DropdownMenuItem(value: 5, child: Text('5')),
-                        DropdownMenuItem(value: 10, child: Text('10')),
-                      ],
                     ),
                   ),
-                ),
-                const Text(
-                  '  Entries',
-                  style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                ),
-                const Spacer(),
-                Row(
-                  children: [
-                    _buildPageNum('<', isArrow: true),
-                    _buildPageNum('1', isSelected: true),
-                    _buildPageNum('>', isArrow: true),
-                  ],
-                ),
-              ],
-            ),
-          ),
+                  const Text(
+                    '  Entries',
+                    style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  ),
+                  const Spacer(),
+                  Row(
+                    children: [
+                      _buildPageNum(
+                        '<',
+                        isArrow: true,
+                        enabled: currentPage > 1,
+                        onTap: () => controller.prevOrderHistoryPage(),
+                      ),
+                      for (int p = 1; p <= totalPages; p++)
+                        _buildPageNum(
+                          '$p',
+                          isSelected: p == currentPage,
+                          onTap: () => controller.setOrderHistoryPage(p),
+                        ),
+                      _buildPageNum(
+                        '>',
+                        isArrow: true,
+                        enabled: currentPage < totalPages,
+                        onTap: () => controller.nextOrderHistoryPage(),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          }),
         ],
       ),
     );
@@ -731,7 +779,7 @@ class VendorDetailsView extends GetView<ShippersController> {
                     children: [
                       Obx(
                         () => Text(
-                          'Total No of Documents : ${controller.certificates.length}',
+                          'Total No of Documents : ${controller.filteredCertificates.length}',
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
@@ -740,61 +788,87 @@ class VendorDetailsView extends GetView<ShippersController> {
                         ),
                       ),
                       const Spacer(),
-                      Container(
-                        height: 32,
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: const Color(0xFFCBD5E1)),
-                        ),
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<String>(
-                            value: 'Docs Type',
-                            icon: const Icon(
-                              Icons.keyboard_arrow_down,
-                              size: 14,
-                              color: Color(0xFF64748B),
-                            ),
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF1E293B),
-                            ),
-                            onChanged: (v) {},
-                            items: const [
-                              DropdownMenuItem(
-                                value: 'Docs Type',
-                                child: Text('Sort By : Docs Type'),
+                      Obx(
+                        () => Container(
+                          height: 36,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: const Color(0xFFCBD5E1)),
+                          ),
+                          child: DropdownButtonHideUnderline(
+                            child: DropdownButton<String>(
+                              value: controller.docSortBy.value,
+                              icon: const Icon(
+                                Icons.keyboard_arrow_down,
+                                size: 14,
+                                color: Color(0xFF64748B),
                               ),
-                            ],
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: Color(0xFF1E293B),
+                              ),
+                              onChanged: (v) {
+                                if (v != null) controller.docSortBy.value = v;
+                              },
+                              items: const [
+                                DropdownMenuItem(
+                                  value: 'Docs Type',
+                                  child: Text('Sort By : Docs Type'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'Name',
+                                  child: Text('Sort By : Name'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'Size',
+                                  child: Text('Sort By : Size'),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Container(
-                        width: 160,
-                        height: 32,
+                        width: 170,
+                        height: 36,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
                         decoration: BoxDecoration(
                           color: const Color(0xFFF8FAFC),
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(color: const Color(0xFFCBD5E1)),
                         ),
-                        child: const TextField(
-                          style: TextStyle(fontSize: 11),
-                          decoration: InputDecoration(
-                            hintText: 'Search',
-                            hintStyle: TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF94A3B8),
-                            ),
-                            prefixIcon: Icon(
+                        child: Row(
+                          children: [
+                            const Icon(
                               Icons.search,
-                              size: 14,
+                              size: 15,
                               color: Color(0xFF94A3B8),
                             ),
-                            border: InputBorder.none,
-                            contentPadding: EdgeInsets.symmetric(vertical: 8),
-                          ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: TextField(
+                                onChanged: (v) =>
+                                    controller.docSearchQuery.value = v,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF1E293B),
+                                ),
+                                decoration: const InputDecoration(
+                                  hintText: 'Search',
+                                  hintStyle: TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF94A3B8),
+                                  ),
+                                  border: InputBorder.none,
+                                  isDense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -813,6 +887,26 @@ class VendorDetailsView extends GetView<ShippersController> {
                         child: Text(
                           'No compliance documents available for this vendor.',
                           style: TextStyle(
+                            fontSize: 12,
+                            fontStyle: FontStyle.italic,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+
+                  final list = controller.filteredCertificates;
+                  if (list.isEmpty) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 30,
+                        horizontal: 20,
+                      ),
+                      child: Center(
+                        child: Text(
+                          'No documents match "${controller.docSearchQuery.value}".',
+                          style: const TextStyle(
                             fontSize: 12,
                             fontStyle: FontStyle.italic,
                             color: Color(0xFF64748B),
@@ -842,8 +936,8 @@ class VendorDetailsView extends GetView<ShippersController> {
                       ),
                       const Divider(height: 1, color: Color(0xFFE2E8F0)),
 
-                      ...List.generate(controller.certificates.length, (idx) {
-                        final cert = controller.certificates[idx];
+                      ...List.generate(list.length, (idx) {
+                        final cert = list[idx];
                         return Column(
                           children: [
                             Padding(
@@ -1043,23 +1137,32 @@ class VendorDetailsView extends GetView<ShippersController> {
     String text, {
     bool isSelected = false,
     bool isArrow = false,
+    VoidCallback? onTap,
+    bool enabled = true,
   }) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 2),
-      width: 24,
-      height: 24,
-      decoration: BoxDecoration(
-        color: isSelected ? const Color(0xFFF97316) : Colors.transparent,
-        shape: BoxShape.circle,
-        border: isSelected ? null : Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-          color: isSelected ? Colors.white : const Color(0xFF64748B),
+    return InkWell(
+      onTap: enabled ? onTap : null,
+      borderRadius: BorderRadius.circular(12),
+      child: Opacity(
+        opacity: enabled ? 1.0 : 0.35,
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 2),
+          width: 24,
+          height: 24,
+          decoration: BoxDecoration(
+            color: isSelected ? const Color(0xFFF97316) : Colors.transparent,
+            shape: BoxShape.circle,
+            border: isSelected ? null : Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              color: isSelected ? Colors.white : const Color(0xFF64748B),
+            ),
+          ),
         ),
       ),
     );

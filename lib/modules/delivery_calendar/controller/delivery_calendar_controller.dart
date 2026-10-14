@@ -1,8 +1,13 @@
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-
+import '../../../app/network/api_client.dart';
+import '../../../app/utils/app_colors.dart';
+import '../../../app/widgets/common_snackbar.dart';
 import '../../../app/routes/app_routes.dart';
-import '../../delivery_details/widgets/in_transit_success_dialog.dart';
+import '../../delivery_details/controller/delivery_details_controller.dart';
+import '../../delivery_details/repository/delivery_details_repository.dart';
 import '../../delivery_details/widgets/reschedule_delivery_dialog.dart';
+import '../../freight_carriers/repository/freight_carriers_repository.dart';
 import '../../freight_loads/repository/delivery_repository.dart';
 import '../model/delivery_calendar_model.dart';
 
@@ -17,6 +22,8 @@ class DeliveryCalendarController extends GetxController {
   final errorMessage = ''.obs;
   final deliveriesList = <DeliveryCalendarItemModel>[].obs;
   final totalDeliveries = 0.obs;
+  final isSendingReminder = <String>{}.obs;
+  final isMarkingDelivered = false.obs;
 
   @override
   void onInit() {
@@ -150,6 +157,11 @@ class DeliveryCalendarController extends GetxController {
     await loadDeliveriesData();
   }
 
+  Future<void> selectCustomDate(DateTime date) async {
+    selectedDate.value = DateTime(date.year, date.month, date.day);
+    await loadDeliveriesData();
+  }
+
   Future<void> moveRange(int direction) async {
     if (direction < 0 && !canMovePrevious) return;
     if (selectedView.value == 'Month') {
@@ -249,13 +261,198 @@ class DeliveryCalendarController extends GetxController {
     'Nov',
     'Dec',
   ][month - 1];
-  void openRescheduleDialog(String id) => Get.dialog(const RescheduleDeliveryDialog());
-  void openMarkDeliveredDialog(String id) => Get.dialog(const InTransitSuccessDialog());
-  void sendReminder(String id) => Get.snackbar(
-    'Reminder unavailable',
-    'The delivery-reminder endpoint is not present in the current API collection.',
-  );
-  void goToDeliveryDetails(String id) => Get.toNamed(AppRoutes.deliveryDetails, parameters: {'deliveryId': id});
+  Future<void> openRescheduleDialog(String id) async {
+    final cleanId = id.trim();
+    if (cleanId.isEmpty) return;
+    if (!Get.isRegistered<DeliveryDetailsRepository>()) {
+      Get.lazyPut<DeliveryDetailsRepository>(
+        () => DeliveryDetailsRepository(apiClient: Get.find<ApiClient>()),
+      );
+    }
+    if (!Get.isRegistered<FreightCarriersRepository>()) {
+      Get.lazyPut<FreightCarriersRepository>(
+        () => FreightCarriersRepository(apiClient: Get.find<ApiClient>()),
+      );
+    }
+    DeliveryDetailsController detailsController;
+    if (Get.isRegistered<DeliveryDetailsController>()) {
+      detailsController = Get.find<DeliveryDetailsController>();
+    } else {
+      detailsController = Get.put<DeliveryDetailsController>(
+        DeliveryDetailsController(
+          repository: Get.find<DeliveryDetailsRepository>(),
+          carriersRepository: Get.find<FreightCarriersRepository>(),
+        ),
+      );
+    }
+    detailsController.rawDeliveryId.value = cleanId;
+    await detailsController.loadDeliveryDetails();
+    await Get.dialog(RescheduleDeliveryDialog(deliveryId: cleanId));
+    await loadDeliveriesData();
+  }
+
+  void openMarkDeliveredDialog(String id, {String? deliveryNumber}) {
+    final cleanId = id.trim();
+    if (cleanId.isEmpty) return;
+    final label = (deliveryNumber != null && deliveryNumber.isNotEmpty && deliveryNumber != '-')
+        ? deliveryNumber
+        : 'this shipment';
+
+    Get.dialog(
+      Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        backgroundColor: Colors.white,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        child: Container(
+          width: 440,
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFDCFCE7),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.check_circle_outline,
+                      color: Color(0xFF166534),
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text(
+                      'Mark Delivery as Delivered',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Are you sure you want to mark $label as delivered? This will update the delivery status to Delivered on the server.',
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textSecondary,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  OutlinedButton(
+                    onPressed: () => Get.back(),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: AppColors.inputBorder),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                    ),
+                    child: const Text(
+                      'Cancel',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Obx(() {
+                    final isMarking = isMarkingDelivered.value;
+                    return ElevatedButton(
+                      onPressed: isMarking
+                          ? null
+                          : () async {
+                              isMarkingDelivered.value = true;
+                              try {
+                                await repository.updateDeliveryStatus(cleanId, 'delivered');
+                                Get.back();
+                                CommonSnackbar.showSuccess(
+                                  title: 'Status Updated',
+                                  message: 'Delivery has been marked as delivered.',
+                                );
+                                await loadDeliveriesData();
+                              } catch (e) {
+                                CommonSnackbar.showError(
+                                  title: 'Update Failed',
+                                  message: e.toString().replaceFirst('Exception: ', ''),
+                                );
+                              } finally {
+                                isMarkingDelivered.value = false;
+                              }
+                            },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF16A34A),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                      ),
+                      child: isMarking
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text(
+                              'Confirm Delivered',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                    );
+                  }),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> sendReminder(String id) async {
+    final cleanId = id.trim();
+    if (cleanId.isEmpty) return;
+    if (isSendingReminder.contains(cleanId)) return;
+    isSendingReminder.add(cleanId);
+    try {
+      await repository.sendReminder(cleanId);
+      CommonSnackbar.showSuccess(
+        title: 'Reminder Sent',
+        message: 'Notification reminder sent to carrier and site contact.',
+      );
+    } catch (e) {
+      CommonSnackbar.showError(
+        title: 'Reminder Error',
+        message: e.toString().replaceFirst('Exception: ', ''),
+      );
+    } finally {
+      isSendingReminder.remove(cleanId);
+    }
+  }
+
+  void goToDeliveryDetails(String id) =>
+      Get.toNamed(AppRoutes.deliveryDetails, parameters: {'deliveryId': id.trim()});
   Map<String, dynamic> _map(dynamic value) =>
       value is Map ? Map<String, dynamic>.from(value) : {};
   String _text(dynamic value) => (value ?? '-').toString();

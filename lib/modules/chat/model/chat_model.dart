@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 enum ChatTab { departments, direct }
+
+enum DirectSubFilter { customers, team }
+
 enum SidePanelTab { members, files }
 
 class ChatMember {
@@ -24,6 +27,7 @@ class ChatMember {
 }
 
 class ChatFile {
+  final String url;
   final String id;
   final String fileName;
   final String uploaderName;
@@ -32,6 +36,7 @@ class ChatFile {
 
   ChatFile({
     required this.id,
+    this.url = '',
     required this.fileName,
     required this.uploaderName,
     this.uploadDate,
@@ -48,6 +53,7 @@ class ChatMessage {
   final String timestamp;
   final bool isMe;
   final bool isAi;
+  final List<Map<String, dynamic>> attachments;
 
   ChatMessage({
     required this.id,
@@ -58,6 +64,7 @@ class ChatMessage {
     required this.timestamp,
     this.isMe = false,
     this.isAi = false,
+    this.attachments = const [],
   });
 }
 
@@ -75,6 +82,9 @@ class ChatChannel {
   final List<ChatMember> members;
   final List<ChatFile> files;
   final List<ChatMessage> messages;
+  final bool isOnline;
+  final bool isCustomerDirect;
+  final String customerId;
 
   ChatChannel({
     required this.id,
@@ -90,6 +100,9 @@ class ChatChannel {
     required this.members,
     required this.files,
     required this.messages,
+    this.isOnline = false,
+    this.isCustomerDirect = false,
+    this.customerId = '',
   });
 
   ChatChannel copyWith({
@@ -106,6 +119,9 @@ class ChatChannel {
     List<ChatMember>? members,
     List<ChatFile>? files,
     List<ChatMessage>? messages,
+    bool? isOnline,
+    bool? isCustomerDirect,
+    String? customerId,
   }) {
     return ChatChannel(
       id: id ?? this.id,
@@ -121,6 +137,9 @@ class ChatChannel {
       members: members ?? this.members,
       files: files ?? this.files,
       messages: messages ?? this.messages,
+      isOnline: isOnline ?? this.isOnline,
+      isCustomerDirect: isCustomerDirect ?? this.isCustomerDirect,
+      customerId: customerId ?? this.customerId,
     );
   }
 }

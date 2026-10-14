@@ -8,11 +8,13 @@ class ShipperFilesBinding extends Bindings {
   void dependencies() {
     Get.lazyPut<ShipperFilesRepository>(
       () => ShipperFilesRepository(apiClient: Get.find<ApiClient>()),
+      fenix: true,
     );
     Get.lazyPut<ShipperFilesController>(
       () => ShipperFilesController(
         repository: Get.find<ShipperFilesRepository>(),
       ),
+      fenix: true,
     );
   }
 }

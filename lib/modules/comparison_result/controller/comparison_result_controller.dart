@@ -975,16 +975,9 @@ class ComparisonResultController extends GetxController {
           ),
         ],
       );
-      Get.snackbar(
-        'Report downloaded',
-        'Comparison CSV was created successfully.',
-        backgroundColor: const Color(0xFF2563EB),
-        colorText: Colors.white,
-        snackPosition: SnackPosition.BOTTOM,
-        margin: const EdgeInsets.all(16),
-      );
+      print('Report downloaded: Comparison CSV was created successfully.');
     } catch (error) {
-      Get.snackbar('Download failed', error.toString());
+      print('Download failed: $error');
     }
   }
 

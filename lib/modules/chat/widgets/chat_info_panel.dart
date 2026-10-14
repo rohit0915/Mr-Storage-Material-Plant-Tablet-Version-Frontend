@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../app/utils/app_colors.dart';
 import '../controller/chat_controller.dart';
 import '../model/chat_model.dart';
@@ -7,10 +8,7 @@ import '../model/chat_model.dart';
 class ChatInfoPanel extends GetView<ChatController> {
   final VoidCallback onAddMemberPressed;
 
-  const ChatInfoPanel({
-    super.key,
-    required this.onAddMemberPressed,
-  });
+  const ChatInfoPanel({super.key, required this.onAddMemberPressed});
 
   @override
   Widget build(BuildContext context) {
@@ -22,16 +20,19 @@ class ChatInfoPanel extends GetView<ChatController> {
         width: 320,
         decoration: const BoxDecoration(
           color: Colors.white,
-          border: Border(
-            left: BorderSide(color: AppColors.divider, width: 1),
-          ),
+          border: Border(left: BorderSide(color: AppColors.divider, width: 1)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Panel Header Matching Red Box (Row with X button + Icon + Channel Info)
             Padding(
-              padding: const EdgeInsets.only(left: 16, right: 16, top: 16, bottom: 12),
+              padding: const EdgeInsets.only(
+                left: 16,
+                right: 16,
+                top: 16,
+                bottom: 12,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -39,7 +40,11 @@ class ChatInfoPanel extends GetView<ChatController> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       IconButton(
-                        icon: const Icon(Icons.close, color: AppColors.textSecondary, size: 22),
+                        icon: const Icon(
+                          Icons.close,
+                          color: AppColors.textSecondary,
+                          size: 22,
+                        ),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
                         onPressed: controller.closeSidePanel,
@@ -95,7 +100,10 @@ class ChatInfoPanel extends GetView<ChatController> {
                       onTap: controller.toggleMute,
                       borderRadius: BorderRadius.circular(8),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 6,
+                        ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -137,7 +145,8 @@ class ChatInfoPanel extends GetView<ChatController> {
                   children: [
                     Expanded(
                       child: InkWell(
-                        onTap: () => controller.selectSidePanelTab(SidePanelTab.members),
+                        onTap: () =>
+                            controller.selectSidePanelTab(SidePanelTab.members),
                         child: Column(
                           children: [
                             Padding(
@@ -167,7 +176,8 @@ class ChatInfoPanel extends GetView<ChatController> {
                     ),
                     Expanded(
                       child: InkWell(
-                        onTap: () => controller.selectSidePanelTab(SidePanelTab.files),
+                        onTap: () =>
+                            controller.selectSidePanelTab(SidePanelTab.files),
                         child: Column(
                           children: [
                             Padding(
@@ -238,7 +248,11 @@ class ChatInfoPanel extends GetView<ChatController> {
                       shape: BoxShape.circle,
                       color: Color(0xFFE2E8F0),
                     ),
-                    child: const Icon(Icons.person, color: Color(0xFF64748B), size: 22),
+                    child: const Icon(
+                      Icons.person,
+                      color: Color(0xFF64748B),
+                      size: 22,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -266,7 +280,10 @@ class ChatInfoPanel extends GetView<ChatController> {
                   ),
                   if (member.isAdmin)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFDBEAFE),
                         borderRadius: BorderRadius.circular(12),
@@ -295,7 +312,11 @@ class ChatInfoPanel extends GetView<ChatController> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: const [
-                  Icon(Icons.person_add_alt_outlined, size: 18, color: AppColors.textSecondary),
+                  Icon(
+                    Icons.person_add_alt_outlined,
+                    size: 18,
+                    color: AppColors.textSecondary,
+                  ),
                   SizedBox(width: 8),
                   Text(
                     'Add member',
@@ -340,7 +361,11 @@ class ChatInfoPanel extends GetView<ChatController> {
                 color: const Color(0xFFEFF6FF),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Icon(Icons.insert_drive_file_outlined, color: Color(0xFF2563EB), size: 20),
+              child: const Icon(
+                Icons.insert_drive_file_outlined,
+                color: Color(0xFF2563EB),
+                size: 20,
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -369,16 +394,17 @@ class ChatInfoPanel extends GetView<ChatController> {
               ),
             ),
             IconButton(
-              icon: const Icon(Icons.file_download_outlined, color: AppColors.textSecondary, size: 20),
+              icon: const Icon(
+                Icons.file_download_outlined,
+                color: AppColors.textSecondary,
+                size: 20,
+              ),
               onPressed: () {
-                Get.snackbar(
-                  'Download',
-                  'Downloading ${file.fileName}...',
-                  snackPosition: SnackPosition.BOTTOM,
-                  backgroundColor: AppColors.primary,
-                  colorText: Colors.white,
-                  duration: const Duration(seconds: 2),
-                );
+                final uri = Uri.tryParse(file.url);
+                if (uri != null &&
+                    (uri.scheme == 'https' || uri.scheme == 'http')) {
+                  launchUrl(uri, mode: LaunchMode.externalApplication);
+                }
               },
             ),
           ],

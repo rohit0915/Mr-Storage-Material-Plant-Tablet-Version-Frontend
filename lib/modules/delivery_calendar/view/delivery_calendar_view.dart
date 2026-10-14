@@ -38,7 +38,7 @@ class DeliveryCalendarView extends GetView<DeliveryCalendarController> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Header Navigation Toolbar
-                      _buildHeaderToolbar(),
+                      _buildHeaderToolbar(context),
                       const SizedBox(height: 20),
 
                       // Segment Content Based on Selected View (Day, Week, Month)
@@ -67,121 +67,254 @@ class DeliveryCalendarView extends GetView<DeliveryCalendarController> {
     );
   }
 
-  Widget _buildHeaderToolbar() {
-    return Row(
-      children: [
-        const AppBackButton(),
-        const SizedBox(width: 16),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: const [
-            Text(
-              'Delivery Calendar',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            SizedBox(height: 4),
-            Text(
-              'Schedule and track deliveries in calendar view',
-              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
-            ),
-          ],
-        ),
-        const Spacer(),
+  Widget _buildHeaderToolbar(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isCompact = constraints.maxWidth < 880;
 
-        // Date Range Selector
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppColors.inputBorder),
-          ),
-          child: Row(
+        if (isCompact) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Obx(
-                () => IconButton(
-                  tooltip: 'Previous range',
-                  onPressed: controller.canMovePrevious
-                      ? () => controller.moveRange(-1)
-                      : null,
-                  icon: const Icon(Icons.chevron_left, size: 18),
-                  visualDensity: VisualDensity.compact,
-                ),
-              ),
-              Obx(
-                () => Text(
-                  controller.selectedDateRange.value,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+              Row(
+                children: [
+                  const AppBackButton(),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: const [
+                        Text(
+                          'Delivery Calendar',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Schedule and track deliveries in calendar view',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
                   ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 10,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _buildDateRangeSelector(context),
+                    _buildSegmentSwitcher(),
+                  ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(
-                Icons.calendar_today_outlined,
-                size: 14,
-                color: AppColors.textSecondary,
-              ),
-              IconButton(
-                tooltip: 'Next range',
-                onPressed: () => controller.moveRange(1),
-                icon: const Icon(Icons.chevron_right, size: 18),
-                visualDensity: VisualDensity.compact,
               ),
             ],
-          ),
-        ),
-        const SizedBox(width: 16),
+          );
+        }
 
-        // Segment Switcher (Day, Week, Month)
-        Container(
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF1F5F9),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppColors.inputBorder),
-          ),
-          child: Obx(
-            () => Row(
-              children: ['Day', 'Week', 'Month'].map((view) {
-                final isSelected = controller.selectedView.value == view;
-                return InkWell(
-                  onTap: () => controller.setView(view),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? const Color(0xFF3B82F6)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      view,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: isSelected
-                            ? Colors.white
-                            : AppColors.textSecondary,
-                      ),
+        return Row(
+          children: [
+            const AppBackButton(),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: const [
+                  Text(
+                    'Delivery Calendar',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
                     ),
                   ),
-                );
-              }).toList(),
+                  SizedBox(height: 4),
+                  Text(
+                    'Schedule and track deliveries in calendar view',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 16),
+            _buildDateRangeSelector(context),
+            const SizedBox(width: 14),
+            _buildSegmentSwitcher(),
+          ],
+        );
+      },
+    );
+  }
+
+  // Date Range Selector with Interactive Date Picker
+  Widget _buildDateRangeSelector(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.inputBorder),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Obx(
+            () => IconButton(
+              tooltip: 'Previous range',
+              onPressed: controller.canMovePrevious
+                  ? () => controller.moveRange(-1)
+                  : null,
+              icon: const Icon(Icons.chevron_left, size: 18),
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              padding: EdgeInsets.zero,
+              visualDensity: VisualDensity.compact,
             ),
           ),
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () => _openDatePicker(context),
+              borderRadius: BorderRadius.circular(6),
+              hoverColor: const Color(0xFFEFF6FF),
+              child: Tooltip(
+                message: 'Select date from calendar',
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Obx(
+                        () => Text(
+                          controller.selectedDateRange.value,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Icon(
+                        Icons.calendar_today_outlined,
+                        size: 15,
+                        color: Color(0xFF2563EB),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Next range',
+            onPressed: () => controller.moveRange(1),
+            icon: const Icon(Icons.chevron_right, size: 18),
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            padding: EdgeInsets.zero,
+            visualDensity: VisualDensity.compact,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openDatePicker(BuildContext context) async {
+    final current = controller.selectedDate.value;
+    final firstDate = DateTime(2020, 1, 1);
+    final lastDate = DateTime(2035, 12, 31);
+    final initialDate = current.isBefore(firstDate)
+        ? firstDate
+        : (current.isAfter(lastDate) ? lastDate : current);
+
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initialDate,
+      firstDate: firstDate,
+      lastDate: lastDate,
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: Color(0xFF1E40AF),
+              onPrimary: Colors.white,
+              surface: Colors.white,
+              onSurface: AppColors.textPrimary,
+            ),
+            dialogTheme: const DialogThemeData(backgroundColor: Colors.white),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (picked != null) {
+      await controller.selectCustomDate(picked);
+    }
+  }
+
+  // Segment Switcher (Day, Week, Month)
+  Widget _buildSegmentSwitcher() {
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF1F5F9),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.inputBorder),
+      ),
+      child: Obx(
+        () => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: ['Day', 'Week', 'Month'].map((view) {
+            final isSelected = controller.selectedView.value == view;
+            return InkWell(
+              onTap: () => controller.setView(view),
+              borderRadius: BorderRadius.circular(8),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? const Color(0xFF3B82F6)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  view,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: isSelected
+                        ? Colors.white
+                        : AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
         ),
-      ],
+      ),
     );
   }
 
@@ -318,24 +451,15 @@ class DeliveryCalendarView extends GetView<DeliveryCalendarController> {
                 ),
               ),
               const SizedBox(width: 10),
-              Text(
-                item.title,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(width: 8),
-              InkWell(
-                onTap: () => controller.goToDeliveryDetails(item.rawId),
+              Flexible(
                 child: Text(
-                  item.id,
+                  item.title,
                   style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF2563EB),
-                    decoration: TextDecoration.underline,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary,
                   ),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               const SizedBox(width: 12),
@@ -462,110 +586,145 @@ class DeliveryCalendarView extends GetView<DeliveryCalendarController> {
           ),
           const SizedBox(height: 18),
 
-          // 4 Action Buttons Row
+          // 4 Action Buttons Row - Uniform sizing and alignment
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => controller.goToDeliveryDetails(item.rawId),
-                  icon: const Icon(
-                    Icons.local_shipping_outlined,
-                    size: 14,
-                    color: AppColors.textPrimary,
-                  ),
-                  label: const Text(
-                    'View Details',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
+                child: SizedBox(
+                  height: 40,
+                  child: OutlinedButton.icon(
+                    onPressed: () => controller.goToDeliveryDetails(item.rawId),
+                    icon: const Icon(
+                      Icons.local_shipping_outlined,
+                      size: 15,
                       color: AppColors.textPrimary,
                     ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    side: const BorderSide(color: AppColors.inputBorder),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                    label: const Text(
+                      'View Details',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      side: const BorderSide(color: AppColors.inputBorder),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => controller.openRescheduleDialog(item.rawId),
-                  icon: const Icon(
-                    Icons.event_repeat,
-                    size: 14,
-                    color: AppColors.textPrimary,
-                  ),
-                  label: const Text(
-                    'Reschedule Delivery',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
+                child: SizedBox(
+                  height: 40,
+                  child: OutlinedButton.icon(
+                    onPressed: () => controller.openRescheduleDialog(item.rawId),
+                    icon: const Icon(
+                      Icons.event_repeat,
+                      size: 15,
                       color: AppColors.textPrimary,
                     ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    side: const BorderSide(color: AppColors.inputBorder),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                    label: const Text(
+                      'Reschedule',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      side: const BorderSide(color: AppColors.inputBorder),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => controller.openMarkDeliveredDialog(item.rawId),
-                  icon: const Icon(
-                    Icons.check_box_outlined,
-                    size: 14,
-                    color: AppColors.textPrimary,
-                  ),
-                  label: const Text(
-                    'Mark Delivered',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
+                child: SizedBox(
+                  height: 40,
+                  child: OutlinedButton.icon(
+                    onPressed: () => controller.openMarkDeliveredDialog(
+                      item.rawId,
+                      deliveryNumber: item.project,
+                    ),
+                    icon: const Icon(
+                      Icons.check_box_outlined,
+                      size: 15,
                       color: AppColors.textPrimary,
                     ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    side: const BorderSide(color: AppColors.inputBorder),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                    label: const Text(
+                      'Mark Delivered',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      side: const BorderSide(color: AppColors.inputBorder),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => controller.sendReminder(item.rawId),
-                  icon: const Icon(
-                    Icons.notifications_none,
-                    size: 14,
-                    color: AppColors.textPrimary,
-                  ),
-                  label: const Text(
-                    'Send Reminder Now',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    side: const BorderSide(color: AppColors.inputBorder),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
+                child: SizedBox(
+                  height: 40,
+                  child: Obx(() {
+                    final isSending = controller.isSendingReminder.contains(item.rawId);
+                    return OutlinedButton.icon(
+                      onPressed: isSending ? null : () => controller.sendReminder(item.rawId),
+                      icon: isSending
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 1.5,
+                                color: AppColors.textPrimary,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.notifications_none,
+                              size: 15,
+                              color: AppColors.textPrimary,
+                            ),
+                      label: Text(
+                        isSending ? 'Sending...' : 'Send Reminder',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        side: const BorderSide(color: AppColors.inputBorder),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    );
+                  }),
                 ),
               ),
             ],
@@ -803,94 +962,101 @@ class DeliveryCalendarView extends GetView<DeliveryCalendarController> {
           const SizedBox(height: 12),
 
           // Six complete calendar weeks, including adjacent-month days.
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 7,
-              childAspectRatio: 1.35,
-              crossAxisSpacing: 0,
-              mainAxisSpacing: 0,
-            ),
-            itemCount: days.length,
-            itemBuilder: (context, index) {
-              final day = days[index];
-              final inMonth = day.month == selected.month;
-              final items = controller.deliveriesList
-                  .where((item) => _sameDay(item.date, day))
-                  .toList();
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isWide = constraints.maxWidth > 900;
+              return GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 7,
+                  childAspectRatio: isWide ? 1.15 : 0.95,
+                  crossAxisSpacing: 0,
+                  mainAxisSpacing: 0,
+                ),
+                itemCount: days.length,
+                itemBuilder: (context, index) {
+                  final day = days[index];
+                  final inMonth = day.month == selected.month;
+                  final items = controller.deliveriesList
+                      .where((item) => _sameDay(item.date, day))
+                      .toList();
 
-              return InkWell(
-                onTap: () {
-                  Get.dialog(
-                    DayDeliveriesDialog(
-                      dateTitle: _fullDate(day),
-                      items: items,
+                  return InkWell(
+                    onTap: () {
+                      Get.dialog(
+                        DayDeliveriesDialog(
+                          dateTitle: _fullDate(day),
+                          items: items,
+                        ),
+                      );
+                    },
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+                      clipBehavior: Clip.hardEdge,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        border: Border.all(color: AppColors.inputBorder),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${day.day}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: inMonth
+                                  ? AppColors.textPrimary
+                                  : AppColors.textHint,
+                            ),
+                          ),
+                          if (items.isNotEmpty) ...[
+                            const SizedBox(height: 3),
+                            ...items
+                                .take(2)
+                                .map(
+                                  (item) => Container(
+                                    width: double.infinity,
+                                    margin: const EdgeInsets.only(bottom: 2),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: _statusColor(
+                                        item.status,
+                                      ).withValues(alpha: .1),
+                                      borderRadius: BorderRadius.circular(3),
+                                    ),
+                                    child: Text(
+                                      item.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 8,
+                                        fontWeight: FontWeight.w600,
+                                        color: _statusColor(item.status),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            if (items.length > 2)
+                              Text(
+                                '+${items.length - 2} more',
+                                style: const TextStyle(
+                                  fontSize: 8,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                          ],
+                        ],
+                      ),
                     ),
                   );
                 },
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    border: Border.all(color: AppColors.inputBorder),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${day.day}',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: inMonth
-                              ? AppColors.textPrimary
-                              : AppColors.textHint,
-                        ),
-                      ),
-                      if (items.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        ...items
-                            .take(2)
-                            .map(
-                              (item) => Container(
-                                width: double.infinity,
-                                margin: const EdgeInsets.only(bottom: 3),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: _statusColor(
-                                    item.status,
-                                  ).withValues(alpha: .1),
-                                  borderRadius: BorderRadius.circular(3),
-                                ),
-                                child: Text(
-                                  item.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 8,
-                                    fontWeight: FontWeight.w600,
-                                    color: _statusColor(item.status),
-                                  ),
-                                ),
-                              ),
-                            ),
-                        if (items.length > 2)
-                          Text(
-                            '+${items.length - 2} more',
-                            style: const TextStyle(
-                              fontSize: 8,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                      ],
-                    ],
-                  ),
-                ),
               );
             },
           ),

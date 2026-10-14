@@ -152,20 +152,36 @@ class ProjectPackingListView extends GetView<PackingListController> {
             border: Border.all(color: AppColors.inputBorder),
           ),
           child: Row(
-            children: const [
-              Icon(Icons.search, size: 16, color: AppColors.textSecondary),
-              SizedBox(width: 8),
+            children: [
+              const Icon(
+                Icons.search,
+                size: 16,
+                color: AppColors.textSecondary,
+              ),
+              const SizedBox(width: 8),
               Expanded(
-                child: TextField(
-                  decoration: InputDecoration(
-                    hintText: 'Search',
-                    hintStyle: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textHint,
+                child: Obx(
+                  () => TextField(
+                    controller: TextEditingController.fromValue(
+                      TextEditingValue(
+                        text: controller.packingSearchQuery.value,
+                        selection: TextSelection.collapsed(
+                          offset: controller.packingSearchQuery.value.length,
+                        ),
+                      ),
                     ),
-                    border: InputBorder.none,
-                    isDense: true,
-                    contentPadding: EdgeInsets.symmetric(vertical: 10),
+                    onChanged: (val) =>
+                        controller.packingSearchQuery.value = val,
+                    decoration: const InputDecoration(
+                      hintText: 'Search',
+                      hintStyle: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textHint,
+                      ),
+                      border: InputBorder.none,
+                      isDense: true,
+                      contentPadding: EdgeInsets.symmetric(vertical: 10),
+                    ),
                   ),
                 ),
               ),
@@ -197,16 +213,18 @@ class ProjectPackingListView extends GetView<PackingListController> {
                 _buildThWidget(
                   SizedBox(
                     width: 28,
-                    child: Checkbox(
-                      value:
-                          controller.packingItemsList.isNotEmpty &&
-                          controller.packingItemsList.every(
-                            (item) => item.isSelected,
-                          ),
-                      onChanged: (val) =>
-                          controller.toggleSelectAllPackingItems(val),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(4),
+                    child: Obx(
+                      () => Checkbox(
+                        value:
+                            controller.filteredPackingItemsList.isNotEmpty &&
+                            controller.filteredPackingItemsList.every(
+                              (item) => item.isSelected,
+                            ),
+                        onChanged: (val) =>
+                            controller.toggleSelectAllPackingItems(val),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(4),
+                        ),
                       ),
                     ),
                   ),
@@ -228,9 +246,13 @@ class ProjectPackingListView extends GetView<PackingListController> {
             return ListView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemCount: controller.packingItemsList.length,
+              itemCount: controller.filteredPackingItemsList.length,
               itemBuilder: (ctx, index) {
-                final item = controller.packingItemsList[index];
+                final item = controller.filteredPackingItemsList[index];
+                // we need to pass the real index of packingItemsList to toggle correctly,
+                // but wait, the toggle method uses index. We should pass the item's original index or pass the item.
+                // Let's find the original index:
+                final realIndex = controller.packingItemsList.indexOf(item);
                 return IntrinsicHeight(
                   child: Container(
                     decoration: const BoxDecoration(
@@ -247,7 +269,7 @@ class ProjectPackingListView extends GetView<PackingListController> {
                             child: Checkbox(
                               value: item.isSelected,
                               onChanged: (val) => controller
-                                  .toggleSelectPackingItem(index, val),
+                                  .toggleSelectPackingItem(realIndex, val),
                               activeColor: const Color(0xFF6366F1),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(4),

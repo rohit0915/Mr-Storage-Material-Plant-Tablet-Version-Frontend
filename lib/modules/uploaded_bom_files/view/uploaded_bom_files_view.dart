@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../app/utils/app_colors.dart';
 import '../../../app/widgets/app_back_button.dart';
+import '../../../app/widgets/app_shimmer.dart';
 import '../../../app/widgets/common_error_widget.dart';
 import '../../../app/widgets/common_loader.dart';
 import '../../../app/widgets/common_pagination.dart';
@@ -24,7 +25,8 @@ class UploadedBomFilesView extends GetView<UploadedBomFilesController> {
             const DashboardAppBar(),
             Expanded(
               child: Obx(() {
-                if (controller.isLoading.value) {
+                if (controller.isLoading.value &&
+                    controller.bomFilesList.isEmpty) {
                   return const CommonLoader();
                 }
                 if (controller.errorMessage.value.isNotEmpty) {
@@ -66,40 +68,15 @@ class UploadedBomFilesView extends GetView<UploadedBomFilesController> {
 
   Widget _buildTopHeaderRow() {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Row(
-          children: const [
-            AppBackButton(),
-            SizedBox(width: 16),
-            Text(
-              'Uploaded BOM Files',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
-            ),
-          ],
-        ),
-        ElevatedButton.icon(
-          onPressed: () => Get.toNamed(AppRoutes.allProjects),
-          icon: const Icon(Icons.upload_file, size: 16, color: Colors.white),
-          label: const Text(
-            'Upload BOM File',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF2563EB),
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      children: const [
+        AppBackButton(),
+        SizedBox(width: 16),
+        Text(
+          'Uploaded BOM Files',
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+            color: AppColors.textPrimary,
           ),
         ),
       ],
@@ -157,7 +134,7 @@ class UploadedBomFilesView extends GetView<UploadedBomFilesController> {
     required IconData icon,
   }) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(14),
@@ -165,31 +142,41 @@ class UploadedBomFilesView extends GetView<UploadedBomFilesController> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: Colors.white70,
-                  fontWeight: FontWeight.w500,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Colors.white70,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    value,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
+          const SizedBox(width: 8),
           Container(
-            width: 38,
-            height: 38,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(10),
@@ -242,19 +229,15 @@ class UploadedBomFilesView extends GetView<UploadedBomFilesController> {
         PopupMenuButton<String>(
           onSelected: (val) {
             controller.selectedFilterProject.value = val;
+            controller.currentPage.value = 1;
+            controller.loadBomFiles(isSearchOrFilter: true);
           },
-          itemBuilder: (context) => const [
-            PopupMenuItem(
-              value: 'Filter All Projects',
-              child: Text('Filter All Projects'),
-            ),
-            PopupMenuItem(
-              value: 'Another Project',
-              child: Text('Another Project'),
-            ),
-            PopupMenuItem(value: 'Wood Workshop', child: Text('Wood Workshop')),
-            PopupMenuItem(value: 'Lucas project', child: Text('Lucas project')),
-          ],
+          itemBuilder: (context) => controller.availableProjects
+              .map((project) => PopupMenuItem(
+                    value: project,
+                    child: Text(project),
+                  ))
+              .toList(),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
@@ -297,6 +280,8 @@ class UploadedBomFilesView extends GetView<UploadedBomFilesController> {
         PopupMenuButton<String>(
           onSelected: (val) {
             controller.selectedSort.value = val;
+            controller.currentPage.value = 1;
+            controller.loadBomFiles(isSearchOrFilter: true);
           },
           itemBuilder: (context) => const [
             PopupMenuItem(value: 'Latest', child: Text('Latest')),
@@ -364,8 +349,8 @@ class UploadedBomFilesView extends GetView<UploadedBomFilesController> {
                   width: 32,
                   child: Obx(() {
                     final allSelected =
-                        controller.bomFilesList.isNotEmpty &&
-                        controller.bomFilesList.every((e) => e.isSelected);
+                        controller.filteredBomFilesList.isNotEmpty &&
+                        controller.filteredBomFilesList.every((e) => e.isSelected);
                     return Checkbox(
                       value: allSelected,
                       onChanged: controller.toggleSelectAll,
@@ -388,15 +373,30 @@ class UploadedBomFilesView extends GetView<UploadedBomFilesController> {
           const Divider(height: 1, color: AppColors.divider),
 
           // Data Rows
-          Obx(
-            () => ListView.separated(
+          Obx(() {
+            final files = controller.filteredBomFilesList;
+            if (controller.isTableLoading.value) {
+              return _buildTableShimmer();
+            }
+            if (files.isEmpty) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: 48),
+                child: Center(
+                  child: Text(
+                    'No uploaded BOM files found.',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                ),
+              );
+            }
+            return ListView.separated(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemCount: controller.bomFilesList.length,
+              itemCount: files.length,
               separatorBuilder: (context, index) =>
                   const Divider(height: 1, color: AppColors.divider),
               itemBuilder: (context, index) {
-                final item = controller.bomFilesList[index];
+                final item = files[index];
                 return Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -409,7 +409,7 @@ class UploadedBomFilesView extends GetView<UploadedBomFilesController> {
                         child: Checkbox(
                           value: item.isSelected,
                           onChanged: (val) =>
-                              controller.toggleSelectItem(index, val),
+                              controller.toggleSelectItem(item, val),
                           activeColor: const Color(0xFF2563EB),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(4),
@@ -419,41 +419,55 @@ class UploadedBomFilesView extends GetView<UploadedBomFilesController> {
                       const SizedBox(width: 12),
                       Expanded(
                         flex: 3,
-                        child: Text(
-                          item.project,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: Text(
+                            item.project,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ),
                       Expanded(
                         flex: 2,
-                        child: Text(
-                          item.uploadDate,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: AppColors.textSecondary,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: Text(
+                            item.uploadDate.isEmpty ? '—' : item.uploadDate,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: AppColors.textSecondary,
+                            ),
                           ),
                         ),
                       ),
                       Expanded(
                         flex: 2,
-                        child: Text(
-                          '${item.items}',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: Text(
+                            '${item.items}',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.textPrimary,
+                            ),
                           ),
                         ),
                       ),
                       Expanded(
                         flex: 3,
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: _buildStatusBadge(item.status),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: _buildStatusBadge(item.status),
+                          ),
                         ),
                       ),
                       IconButton(
@@ -466,6 +480,12 @@ class UploadedBomFilesView extends GetView<UploadedBomFilesController> {
                                   'projectId': item.projectId,
                                   'name': item.project,
                                   'date': item.uploadDate,
+                                  if (item.buildingName.isNotEmpty)
+                                    'buildingName': item.buildingName,
+                                  if (item.customer.isNotEmpty)
+                                    'customer': item.customer,
+                                  if (item.jobId.isNotEmpty)
+                                    'projectJobId': item.jobId,
                                 },
                               ),
                         icon: const Icon(
@@ -486,8 +506,8 @@ class UploadedBomFilesView extends GetView<UploadedBomFilesController> {
                   ),
                 );
               },
-            ),
-          ),
+            );
+          }),
         ],
       ),
     );
@@ -496,25 +516,32 @@ class UploadedBomFilesView extends GetView<UploadedBomFilesController> {
   Widget _buildTh(String label, {int flex = 1, bool sortable = false}) {
     return Expanded(
       flex: flex,
-      child: Row(
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Row(
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-          ),
-          if (sortable) ...[
-            const SizedBox(width: 4),
-            const Icon(
-              Icons.swap_vert,
-              size: 14,
-              color: AppColors.textSecondary,
-            ),
+            if (sortable) ...[
+              const SizedBox(width: 4),
+              const Icon(
+                Icons.swap_vert,
+                size: 14,
+                color: AppColors.textSecondary,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -566,6 +593,37 @@ class UploadedBomFilesView extends GetView<UploadedBomFilesController> {
         controller.currentPage.value = 1;
         controller.loadBomFiles();
       },
+    );
+  }
+
+  Widget _buildTableShimmer() {
+    return AppShimmer(
+      child: Column(
+        children: List.generate(5, (index) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              children: const [
+                SizedBox(
+                  width: 32,
+                  child: ShimmerBox(width: 18, height: 18, borderRadius: 4),
+                ),
+                Expanded(flex: 3, child: ShimmerBox(width: 140, height: 16)),
+                Expanded(flex: 2, child: ShimmerBox(width: 100, height: 16)),
+                Expanded(flex: 2, child: ShimmerBox(width: 60, height: 16)),
+                Expanded(
+                  flex: 3,
+                  child: ShimmerBox(width: 110, height: 24, borderRadius: 12),
+                ),
+                SizedBox(
+                  width: 40,
+                  child: ShimmerBox(width: 34, height: 34, borderRadius: 8),
+                ),
+              ],
+            ),
+          );
+        }),
+      ),
     );
   }
 }

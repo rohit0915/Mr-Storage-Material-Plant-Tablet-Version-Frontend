@@ -159,4 +159,10 @@ class ApiEndpoints {
       'plant/deliveries/$deliveryId/send-bids';
   static String plantProjectFreightSendBids(String leadId) =>
       'plant/projects/$leadId/freight/send-bids';
+
+  // Customer Direct Chat (Plant Role)
+  static const String plantCustomerDirectChatConversations =
+      'plant/customer-direct-chat/conversations';
+  static String plantCustomerDirectChatMessages(String customerId) =>
+      'plant/customer-direct-chat/$customerId/messages';
 }

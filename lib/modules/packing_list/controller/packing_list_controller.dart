@@ -26,19 +26,34 @@ class PackingListController extends GetxController {
   List<String> get availableProjects => projectOptions;
 
   final searchQuery = ''.obs;
+  final packingSearchQuery = ''.obs;
+
+  List<PackingListItemModel> get filteredPackingItemsList {
+    if (packingSearchQuery.value.isEmpty) return packingItemsList;
+    final q = packingSearchQuery.value.toLowerCase();
+    return packingItemsList.where((item) {
+      return item.packingId.toLowerCase().contains(q) ||
+          item.loadId.toLowerCase().contains(q) ||
+          item.truck.toLowerCase().contains(q) ||
+          item.status.toLowerCase().contains(q) ||
+          item.destination.toLowerCase().contains(q);
+    }).toList();
+  }
+
   final currentPage = 1.obs, rowsPerPage = 10.obs, totalProjects = 0.obs;
+  final isTableLoading = false.obs;
   Worker? _searchWorker;
   int _generation = 0;
   int get totalPages =>
       (totalProjects.value / rowsPerPage.value).ceil().clamp(1, 1000000);
-  void changePage(int value) {
+  void changePage(int value, {bool isSearchOrFilter = false}) {
     currentPage.value = value;
-    loadProjectsData();
+    loadProjectsData(isSearchOrFilter: isSearchOrFilter);
   }
 
   void changeRows(int value) {
     rowsPerPage.value = value;
-    changePage(1);
+    changePage(1, isSearchOrFilter: true);
   }
 
   @override
@@ -52,8 +67,8 @@ class PackingListController extends GetxController {
     super.onInit();
     _searchWorker = debounce(
       searchQuery,
-      (_) => changePage(1),
-      time: const Duration(milliseconds: 350),
+      (_) => changePage(1, isSearchOrFilter: true),
+      time: const Duration(milliseconds: 500),
     );
     selectedProjectId.value = Get.parameters['id'] ?? '';
     selectedProjectName.value = Get.parameters['name'] ?? '';
@@ -64,9 +79,13 @@ class PackingListController extends GetxController {
     }
   }
 
-  Future<void> loadProjectsData() async {
+  Future<void> loadProjectsData({bool isSearchOrFilter = false}) async {
     final request = ++_generation;
-    isLoading.value = true;
+    if (isSearchOrFilter || projectsList.isNotEmpty) {
+      isTableLoading.value = true;
+    } else {
+      isLoading.value = true;
+    }
     errorMessage.value = '';
     try {
       final data = await repository.fetchProjects(
@@ -133,7 +152,10 @@ class PackingListController extends GetxController {
       projectsList.clear();
       totalProjects.value = 0;
     } finally {
-      if (request == _generation) isLoading.value = false;
+      if (request == _generation) {
+        isLoading.value = false;
+        isTableLoading.value = false;
+      }
     }
   }
 
@@ -181,20 +203,21 @@ class PackingListController extends GetxController {
                 );
               })
               .toList();
-          final projectCode = (item['projectId'] ??
-                  item['jobId'] ??
-                  item['job_id'] ??
-                  item['projectCode'] ??
-                  item['projectNo'] ??
-                  item['projectNumber'] ??
-                  project['projectId'] ??
-                  project['jobId'] ??
-                  project['job_id'] ??
-                  project['projectCode'] ??
-                  project['projectNo'] ??
-                  project['projectNumber'] ??
-                  '')
-              .toString();
+          final projectCode =
+              (item['projectId'] ??
+                      item['jobId'] ??
+                      item['job_id'] ??
+                      item['projectCode'] ??
+                      item['projectNo'] ??
+                      item['projectNumber'] ??
+                      project['projectId'] ??
+                      project['jobId'] ??
+                      project['job_id'] ??
+                      project['projectCode'] ??
+                      project['projectNo'] ??
+                      project['projectNumber'] ??
+                      '')
+                  .toString();
           return PackingListItemModel(
             packingId: projectCode.isNotEmpty
                 ? projectCode
@@ -254,6 +277,7 @@ class PackingListController extends GetxController {
     packingItemsList.clear();
     packingListTableItems.clear();
     bundleListItems.clear();
+    packingSearchQuery.value = '';
     errorMessage.value = '';
     isLoading.value = true;
     Get.toNamed(
@@ -366,13 +390,13 @@ class PackingListController extends GetxController {
             )
             .toList(),
       );
-      await FileExportService.savePdf(
+      final savedPath = await FileExportService.savePdf(
         fileName: 'packing_list_${_safeName(selectedProjectName.value)}',
         bytes: bytes,
       );
       CommonSnackbar.showSuccess(
         title: 'Download complete',
-        message: 'Packing list PDF was created.',
+        message: 'Saved: $savedPath',
       );
     } catch (error) {
       CommonSnackbar.showError(
@@ -387,10 +411,10 @@ class PackingListController extends GetxController {
     required List<List<dynamic>> rows,
   }) async {
     try {
-      await FileExportService.saveCsv(fileName: fileName, rows: rows);
+      final savedPath = await FileExportService.saveCsv(fileName: fileName, rows: rows);
       CommonSnackbar.showSuccess(
         title: 'Export complete',
-        message: '$fileName.csv was downloaded.',
+        message: 'Saved: $savedPath',
       );
     } catch (error) {
       CommonSnackbar.showError(
@@ -446,7 +470,7 @@ class PackingListController extends GetxController {
   }
 
   void toggleSelectAllPackingItems(bool? val) {
-    for (final item in packingItemsList) {
+    for (final item in filteredPackingItemsList) {
       item.isSelected = val ?? false;
     }
     packingItemsList.refresh();

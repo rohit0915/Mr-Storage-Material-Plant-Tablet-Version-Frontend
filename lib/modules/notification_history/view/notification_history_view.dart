@@ -216,31 +216,78 @@ class NotificationHistoryView extends GetView<NotificationHistoryController> {
                 runSpacing: 8,
                 children: controller.filterChips.map((chipLabel) {
                   final isSelected = activeFilter == chipLabel;
+                  final displayLabel = chipLabel
+                      .split('_')
+                      .map(
+                        (word) => word.isEmpty
+                            ? ''
+                            : '${word[0].toUpperCase()}${word.substring(1)}',
+                      )
+                      .join(' ');
+                  
+                  // Extract counts from summary stats
+                  int? countBadge;
+                  if (chipLabel == 'Unread') {
+                    final stat = controller.summaryStats.firstWhereOrNull((s) => s.label == 'Unread');
+                    if (stat != null) countBadge = int.tryParse(stat.value);
+                  } else if (chipLabel == 'High Priority') {
+                    final stat = controller.summaryStats.firstWhereOrNull((s) => s.label == 'High Priority');
+                    if (stat != null) countBadge = int.tryParse(stat.value);
+                  }
+
                   return InkWell(
                     onTap: () => controller.selectFilter(chipLabel),
                     borderRadius: BorderRadius.circular(8),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
+                        horizontal: 16,
                         vertical: 10,
                       ),
                       decoration: BoxDecoration(
                         color: isSelected
                             ? const Color(0xFF2563EB)
-                            : const Color(0xFFF1F5F9),
-                        borderRadius: BorderRadius.circular(8),
+                            : (chipLabel == 'Unread' || chipLabel == 'High Priority' ? Colors.white : const Color(0xFFF1F5F9)),
+                        borderRadius: BorderRadius.circular(20), // More rounded pill
+                        border: (chipLabel == 'Unread' || chipLabel == 'High Priority') && !isSelected ? Border.all(color: const Color(0xFFE2E8F0)) : null,
                       ),
-                      child: Text(
-                        chipLabel,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: isSelected
-                              ? FontWeight.bold
-                              : FontWeight.w500,
-                          color: isSelected
-                              ? Colors.white
-                              : const Color(0xFF64748B),
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            displayLabel,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: isSelected
+                                  ? FontWeight.bold
+                                  : FontWeight.w500,
+                              color: isSelected
+                                  ? Colors.white
+                                  : const Color(0xFF64748B),
+                            ),
+                          ),
+                          if (countBadge != null && countBadge > 0) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: isSelected 
+                                  ? Colors.white 
+                                  : (chipLabel == 'Unread' ? const Color(0xFF22C55E) : const Color(0xFFF59E0B)),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Text(
+                                '$countBadge',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: isSelected 
+                                    ? const Color(0xFF2563EB) 
+                                    : Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   );

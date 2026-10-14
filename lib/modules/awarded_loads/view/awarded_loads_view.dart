@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../app/utils/app_colors.dart';
 import '../../../app/widgets/app_back_button.dart';
+import '../../../app/widgets/app_shimmer.dart';
 import '../../../app/widgets/common_loader.dart';
 import '../../freight_loads/model/freight_loads_model.dart';
 import '../../home/widgets/app_drawer.dart';
@@ -22,7 +23,9 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
             const DashboardAppBar(),
             Expanded(
               child: Obx(() {
-                if (controller.isLoading.value) {
+                if (controller.isLoading.value &&
+                    controller.awardedLoadsList.isEmpty &&
+                    controller.summaryStats.isEmpty) {
                   return const CommonLoader();
                 }
 
@@ -250,11 +253,25 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
     );
   }
 
+  static const double colWidthRequestId = 160.0;
+  static const double colWidthProject = 170.0;
+  static const double colWidthDescription = 190.0;
+  static const double colWidthPickup = 170.0;
+  static const double colWidthDelivery = 170.0;
+  static const double colWidthDates = 150.0;
+  static const double colWidthCarrier = 170.0;
+  static const double colWidthBudget = 150.0;
+  static const double colWidthStatus = 130.0;
+  static const double colWidthActions = 110.0;
+  static const double colWidthLoadSize = 150.0;
+  static const double colWidthInternalOwner = 150.0;
+  static const double minTableWidth = 1880.0;
+
   Widget _buildAwardedLoadsTableCard() {
     return LayoutBuilder(
       builder: (context, constraints) {
         final double tableWidth =
-            constraints.maxWidth < 1450 ? 1450 : constraints.maxWidth;
+            constraints.maxWidth < minTableWidth ? minTableWidth : constraints.maxWidth;
         return SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           physics: const BouncingScrollPhysics(),
@@ -276,24 +293,27 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
                     ),
                     child: Row(
                       children: [
-                        _buildTh('REQUEST ID', flex: 3),
-                        _buildTh('PROJECT', flex: 3),
-                        _buildTh('DESCRIPTION', flex: 4),
-                        _buildTh('PICKUP LOCATION', flex: 3),
-                        _buildTh('DELIVERY LOCATION', flex: 3),
-                        _buildTh('DATES', flex: 3),
-                        _buildTh('CARRIER', flex: 3),
-                        _buildTh('BUDGET & BIDS', flex: 3),
-                        _buildTh('STATUS', flex: 2),
-                        _buildTh('ACTIONS', flex: 2),
-                        _buildTh('LOAD SIZE / WEIGHT', flex: 3),
-                        _buildTh('INTERNAL OWNER', flex: 3, isLast: true),
+                        _buildTh('REQUEST ID', width: colWidthRequestId),
+                        _buildTh('PROJECT', width: colWidthProject),
+                        _buildTh('DESCRIPTION', width: colWidthDescription),
+                        _buildTh('PICKUP LOCATION', width: colWidthPickup),
+                        _buildTh('DELIVERY LOCATION', width: colWidthDelivery),
+                        _buildTh('DATES', width: colWidthDates),
+                        _buildTh('CARRIER', width: colWidthCarrier),
+                        _buildTh('BUDGET & BIDS', width: colWidthBudget),
+                        _buildTh('STATUS', width: colWidthStatus),
+                        _buildTh('ACTIONS', width: colWidthActions),
+                        _buildTh('LOAD SIZE / WEIGHT', width: colWidthLoadSize),
+                        _buildTh('INTERNAL OWNER', width: colWidthInternalOwner, isLast: true),
                       ],
                     ),
                   ),
 
                   // Table Rows
                   Obx(() {
+                    if (controller.isTableLoading.value) {
+                      return _buildTableShimmer();
+                    }
                     final items = controller.filteredAwardedLoads;
                     if (items.isEmpty) {
                       return const Padding(
@@ -335,6 +355,7 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
                                           fontWeight: FontWeight.bold,
                                           color: AppColors.textPrimary,
                                         ),
+                                        softWrap: false,
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
@@ -343,6 +364,7 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
                                           fontSize: 10,
                                           color: AppColors.textHint,
                                         ),
+                                        softWrap: false,
                                       ),
                                       if (item.subStatus.isNotEmpty &&
                                           item.subStatus != '-') ...[
@@ -351,7 +373,7 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
                                       ],
                                     ],
                                   ),
-                                  flex: 3,
+                                  width: colWidthRequestId,
                                 ),
 
                                 // 2. Project Name
@@ -366,7 +388,7 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                   ),
-                                  flex: 3,
+                                  width: colWidthProject,
                                 ),
 
                                 // 3. Description
@@ -380,7 +402,7 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                   ),
-                                  flex: 4,
+                                  width: colWidthDescription,
                                 ),
 
                                 // 4. Pickup Location
@@ -394,7 +416,7 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                   ),
-                                  flex: 3,
+                                  width: colWidthPickup,
                                 ),
 
                                 // 5. Delivery Location
@@ -408,7 +430,7 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                   ),
-                                  flex: 3,
+                                  width: colWidthDelivery,
                                 ),
 
                                 // 6. Dates
@@ -420,21 +442,25 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
                                       Text(
                                         'Pickup: ${item.pickupDate}',
                                         style: const TextStyle(
-                                          fontSize: 10,
+                                          fontSize: 11,
                                           color: AppColors.textSecondary,
                                         ),
+                                        softWrap: false,
+                                        overflow: TextOverflow.ellipsis,
                                       ),
-                                      const SizedBox(height: 2),
+                                      const SizedBox(height: 3),
                                       Text(
                                         'Delivery: ${item.deliveryDate}',
                                         style: const TextStyle(
-                                          fontSize: 10,
+                                          fontSize: 11,
                                           color: AppColors.textSecondary,
                                         ),
+                                        softWrap: false,
+                                        overflow: TextOverflow.ellipsis,
                                       ),
                                     ],
                                   ),
-                                  flex: 3,
+                                  width: colWidthDates,
                                 ),
 
                                 // 7. Carrier
@@ -452,6 +478,7 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
                                         ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
+                                        softWrap: false,
                                       ),
                                       if (item.carrierPhone.isNotEmpty &&
                                           item.carrierPhone != '-') ...[
@@ -475,6 +502,7 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
                                                 ),
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
+                                                softWrap: false,
                                               ),
                                             ),
                                           ],
@@ -482,7 +510,7 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
                                       ],
                                     ],
                                   ),
-                                  flex: 3,
+                                  width: colWidthCarrier,
                                 ),
 
                                 // 8. Budget & Bids
@@ -498,6 +526,7 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
                                           fontWeight: FontWeight.bold,
                                           color: AppColors.textPrimary,
                                         ),
+                                        softWrap: false,
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
@@ -506,10 +535,11 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
                                           fontSize: 10,
                                           color: AppColors.textSecondary,
                                         ),
+                                        softWrap: false,
                                       ),
                                     ],
                                   ),
-                                  flex: 3,
+                                  width: colWidthBudget,
                                 ),
 
                                 // 9. Status
@@ -518,7 +548,7 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
                                     alignment: Alignment.centerLeft,
                                     child: _buildStatusBadge(item.status),
                                   ),
-                                  flex: 2,
+                                  width: colWidthStatus,
                                 ),
 
                                 // 10. Actions
@@ -540,6 +570,7 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
                                           fontWeight: FontWeight.w600,
                                           color: Color(0xFF0F172A),
                                         ),
+                                        softWrap: false,
                                       ),
                                       style: OutlinedButton.styleFrom(
                                         foregroundColor: const Color(0xFF0F172A),
@@ -560,7 +591,7 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
                                       ),
                                     ),
                                   ),
-                                  flex: 2,
+                                  width: colWidthActions,
                                 ),
 
                                 // 11. Load Size / Weight
@@ -576,6 +607,7 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
                                           fontWeight: FontWeight.bold,
                                           color: AppColors.textPrimary,
                                         ),
+                                        softWrap: false,
                                       ),
                                       if (item.packageCount.isNotEmpty) ...[
                                         const SizedBox(height: 2),
@@ -585,11 +617,12 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
                                             fontSize: 10,
                                             color: AppColors.textSecondary,
                                           ),
+                                          softWrap: false,
                                         ),
                                       ],
                                     ],
                                   ),
-                                  flex: 3,
+                                  width: colWidthLoadSize,
                                 ),
 
                                 // 12. Internal Owner
@@ -603,8 +636,9 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
+                                    softWrap: false,
                                   ),
-                                  flex: 3,
+                                  width: colWidthInternalOwner,
                                   isLast: true,
                                 ),
                               ],
@@ -721,6 +755,7 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
                 fontWeight: FontWeight.bold,
                 color: Color(0xFF166534),
               ),
+              softWrap: false,
             ),
             SizedBox(width: 4),
             Icon(
@@ -748,6 +783,7 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
             fontWeight: FontWeight.bold,
             color: Color(0xFF2563EB),
           ),
+          softWrap: false,
         ),
       );
     }
@@ -767,6 +803,7 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
             fontWeight: FontWeight.bold,
             color: Color(0xFFEA580C),
           ),
+          softWrap: false,
         ),
       );
     }
@@ -786,6 +823,7 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
           fontWeight: FontWeight.w600,
           color: Color(0xFF475569),
         ),
+        softWrap: false,
       ),
     );
   }
@@ -826,5 +864,36 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
     );
     if (width != null) return SizedBox(width: width, child: container);
     return Expanded(flex: flex, child: container);
+  }
+
+  Widget _buildTableShimmer() {
+    return AppShimmer(
+      child: Column(
+        children: List.generate(5, (index) {
+          return Container(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+            ),
+            child: Row(
+              children: [
+                _buildTd(const ShimmerBox(width: 120, height: 16), width: colWidthRequestId),
+                _buildTd(const ShimmerBox(width: 130, height: 16), width: colWidthProject),
+                _buildTd(const ShimmerBox(width: 150, height: 16), width: colWidthDescription),
+                _buildTd(const ShimmerBox(width: 130, height: 16), width: colWidthPickup),
+                _buildTd(const ShimmerBox(width: 130, height: 16), width: colWidthDelivery),
+                _buildTd(const ShimmerBox(width: 110, height: 16), width: colWidthDates),
+                _buildTd(const ShimmerBox(width: 130, height: 16), width: colWidthCarrier),
+                _buildTd(const ShimmerBox(width: 110, height: 16), width: colWidthBudget),
+                _buildTd(const ShimmerBox(width: 90, height: 24, borderRadius: 12), width: colWidthStatus),
+                _buildTd(const ShimmerBox(width: 80, height: 28, borderRadius: 6), width: colWidthActions),
+                _buildTd(const ShimmerBox(width: 110, height: 16), width: colWidthLoadSize),
+                _buildTd(const ShimmerBox(width: 110, height: 16), width: colWidthInternalOwner, isLast: true),
+              ],
+            ),
+          );
+        }),
+      ),
+    );
   }
 }

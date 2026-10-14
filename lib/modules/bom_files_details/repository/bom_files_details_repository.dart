@@ -36,6 +36,16 @@ class BomFilesDetailsRepository {
     }
   }
 
+  Future<Map<String, dynamic>> fetchProjectDetail(String leadId) async {
+    try {
+      final response =
+          await apiClient.get(ApiEndpoints.plantProjectDetail(leadId));
+      return _data(response.data);
+    } catch (_) {
+      return {};
+    }
+  }
+
   Future<Map<String, dynamic>> fetch(String leadId) async {
     final responses = await Future.wait([
       apiClient.get(ApiEndpoints.plantConsolidatedBom(leadId)),
@@ -51,8 +61,23 @@ class BomFilesDetailsRepository {
     };
   }
 
-  Map<String, dynamic> _data(dynamic body) =>
-      body is Map && body['success'] == true && body['data'] is Map
-      ? Map<String, dynamic>.from(body['data'] as Map)
-      : <String, dynamic>{};
+  Map<String, dynamic> _data(dynamic body) {
+    if (body is Map) {
+      final data = body['data'];
+      if (data is Map) {
+        return Map<String, dynamic>.from(data);
+      }
+      if (data is List) {
+        return <String, dynamic>{'items': data, 'itemsByCategory': {'ALL': data}};
+      }
+      if (body['success'] == true && body.containsKey('items')) {
+        return Map<String, dynamic>.from(body);
+      }
+      return Map<String, dynamic>.from(body);
+    }
+    if (body is List) {
+      return <String, dynamic>{'items': body, 'itemsByCategory': {'ALL': body}};
+    }
+    return <String, dynamic>{};
+  }
 }

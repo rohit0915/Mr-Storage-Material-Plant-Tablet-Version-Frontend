@@ -134,10 +134,7 @@ class RecentShipperFilesGrid extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(width: 4),
-                              Flexible(
-                                child: _buildStatusBadge(item.status, item.statusType),
-                              ),
-                              const SizedBox(width: 8),
+                              _buildStatusBadge(item.status, item.statusType),
                               const Spacer(),
                               InkWell(
                                 onTap: openDetails,
@@ -145,36 +142,46 @@ class RecentShipperFilesGrid extends StatelessWidget {
                                 child: Container(
                                   width: 32,
                                   height: 32,
-                                padding: const EdgeInsets.all(6),
-                                decoration: BoxDecoration(
-                                  gradient: AppColors.primaryGradient,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: Colors.white, width: 1.5),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: const Color(0xFF2563EB).withValues(alpha: 0.25),
-                                      blurRadius: 6,
-                                      offset: const Offset(0, 2),
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: BoxDecoration(
+                                    gradient: AppColors.primaryGradient,
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 1.5,
                                     ),
-                                  ],
-                                ),
-                                child: Image.asset(
-                                  'assets/icons/ic_eye.png',
-                                  color: Colors.white,
-                                  fit: BoxFit.contain,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      const Icon(Icons.visibility, color: Colors.white, size: 16),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: const Color(
+                                          0xFF2563EB,
+                                        ).withValues(alpha: 0.25),
+                                        blurRadius: 6,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Image.asset(
+                                    'assets/icons/ic_eye.png',
+                                    color: Colors.white,
+                                    fit: BoxFit.contain,
+                                    errorBuilder:
+                                        (context, error, stackTrace) =>
+                                            const Icon(
+                                              Icons.visibility,
+                                              color: Colors.white,
+                                              size: 16,
+                                            ),
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ],
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              );
-            }),
+                );
+              }),
             ),
           ),
         ],
@@ -235,11 +242,9 @@ class RecentShipperFilesGrid extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: TextStyle(
-          fontSize: 9,
-          fontWeight: FontWeight.bold,
-          color: fg,
-        ),
+        style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: fg),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       ),
     );
   }

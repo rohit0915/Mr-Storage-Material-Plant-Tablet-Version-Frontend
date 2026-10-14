@@ -36,25 +36,28 @@ class ShipperFilesController extends GetxController {
   StreamSubscription<PlantSocketEvent>? _socketSubscription;
 
   final paginationTotal = 0.obs;
+  final isTableLoading = false.obs;
   Worker? _projectSearchWorker;
   int get projectPages =>
       (paginationTotal.value / rowsPerPage.value).ceil().clamp(1, 1000000);
-  void changeProjectPage(int page) {
+  void changeProjectPage(int page, {bool isSearchOrFilter = false}) {
     currentPage.value = page;
-    loadData();
+    loadData(isSearchOrFilter: isSearchOrFilter);
   }
 
   void changeProjectRows(int rows) {
     rowsPerPage.value = rows;
-    changeProjectPage(1);
+    changeProjectPage(1, isSearchOrFilter: true);
   }
 
   @override
   void onInit() {
     super.onInit();
     _projectSearchWorker = debounce(searchQuery, (_) {
-      if (selectedProjectId.isEmpty) changeProjectPage(1);
-    }, time: const Duration(milliseconds: 350));
+      if (selectedProjectId.isEmpty) {
+        changeProjectPage(1, isSearchOrFilter: true);
+      }
+    }, time: const Duration(milliseconds: 500));
     final routeId = Get.parameters['id'];
     if (routeId != null && routeId.isNotEmpty) {
       selectedProjectId.value = routeId;
@@ -81,8 +84,17 @@ class ShipperFilesController extends GetxController {
     super.onClose();
   }
 
-  Future<void> loadData({bool silent = false}) async {
-    if (!silent) isLoading.value = true;
+  Future<void> loadData({
+    bool silent = false,
+    bool isSearchOrFilter = false,
+  }) async {
+    if (!silent) {
+      if (isSearchOrFilter || projectsList.isNotEmpty) {
+        isTableLoading.value = true;
+      } else {
+        isLoading.value = true;
+      }
+    }
     errorMessage.value = '';
     try {
       if (selectedProjectId.value.isNotEmpty) {
@@ -95,51 +107,109 @@ class ShipperFilesController extends GetxController {
           page: currentPage.value,
           limit: rowsPerPage.value,
           search: searchQuery.value,
+          status: selectedStatus.value,
         ),
       ]);
       final stats = results[0];
       final data = results[1];
-      paginationTotal.value = _int(data['total']);
-      totalProjects.value = _int(stats['totalFiles']);
-      pendingComparison.value = _int(stats['filesReceived']);
-      approved.value = _int(stats['ordersSent']);
 
-      final projects = data['projects'] is List
-          ? data['projects'] as List
-          : const [];
+      final rawProjects = data['projects'] ??
+          data['leads'] ??
+          data['items'] ??
+          data['docs'] ??
+          data['records'] ??
+          data['results'] ??
+          data['shipperProjects'] ??
+          data['data'] ??
+          (data is List ? data : null);
+
+      final projects = rawProjects is List ? rawProjects : const [];
+
+      paginationTotal.value = _int(
+        data['total'] ??
+            data['totalProjects'] ??
+            data['totalDocs'] ??
+            data['count'] ??
+            data['totalCount'] ??
+            data['length'] ??
+            projects.length,
+      );
+      totalProjects.value = _int(
+        stats['totalFiles'] ??
+            stats['totalProjects'] ??
+            stats['total'] ??
+            paginationTotal.value,
+      );
+      pendingComparison.value = _int(
+        stats['filesReceived'] ?? stats['pendingComparison'] ?? stats['pending'],
+      );
+      approved.value = _int(
+        stats['ordersSent'] ?? stats['approved'] ?? stats['orders'],
+      );
 
       projectsList.assignAll(projects.whereType<Map>().map(_projectFromMap));
     } catch (e) {
       if (!silent) projectsList.clear();
       errorMessage.value = e.toString();
     } finally {
-      if (!silent) isLoading.value = false;
+      if (!silent) {
+        isLoading.value = false;
+        isTableLoading.value = false;
+      }
     }
   }
 
   ProjectShipperFileModel _projectFromMap(Map raw) {
     final item = Map<String, dynamic>.from(raw);
     final lead = _map(item['lead']);
-    final pName = (item['projectName'] ?? lead['projectName'] ?? 'Project')
+    final pName = (item['projectName'] ??
+            item['name'] ??
+            item['title'] ??
+            item['project_name'] ??
+            lead['projectName'] ??
+            lead['name'] ??
+            lead['title'] ??
+            'Project')
         .toString();
 
-    final leadId = (item['leadId'] ?? lead['_id'] ?? item['_id'] ?? '')
+    final leadId = (item['leadId'] ??
+            item['lead_id'] ??
+            lead['_id'] ??
+            lead['id'] ??
+            item['_id'] ??
+            item['id'] ??
+            '')
         .toString();
-    final pId = (item['projectId'] ?? item['jobId'] ?? lead['jobId'] ?? '-')
+    final pId = (item['projectId'] ??
+            item['project_id'] ??
+            item['jobId'] ??
+            item['job_id'] ??
+            lead['jobId'] ??
+            lead['projectId'] ??
+            lead['job_id'] ??
+            (leadId.isNotEmpty ? leadId : '-'))
         .toString();
 
-    final rawDate =
-        item['latestSubmittedAt'] ??
+    final rawDate = item['latestSubmittedAt'] ??
         item['fileReceivedAt'] ??
+        item['latestSubmitted'] ??
+        item['submittedAt'] ??
         item['updatedAt'] ??
         item['createdAt'] ??
         lead['createdAt'];
 
     final total = _int(
       item['totalShipperFiles'] ??
+          item['shipperFilesCount'] ??
           item['shipperFileCount'] ??
           item['totalFiles'] ??
-          item['numberOfBuildings'],
+          item['fileCount'] ??
+          item['numberOfBuildings'] ??
+          item['totalShippers'] ??
+          item['totalShipper'] ??
+          (item['shipperRequests'] is List
+              ? (item['shipperRequests'] as List).length
+              : (item['files'] is List ? (item['files'] as List).length : 0)),
     );
 
     return ProjectShipperFileModel(

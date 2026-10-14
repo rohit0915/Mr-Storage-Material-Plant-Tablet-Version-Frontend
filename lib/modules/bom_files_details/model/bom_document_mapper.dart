@@ -118,26 +118,67 @@ class BomDocumentMapper {
   }
 
   static BomItemModel _item(Map<String, dynamic> item) {
-    final rawCost =
-        item['totalCost'] ??
+    final rawCost = item['totalCost'] ??
         item['amount'] ??
         item['totalPrice'] ??
-        item['price'];
+        item['price'] ??
+        item['cost'] ??
+        item['finalTotalCost'];
     final missing = rawCost == null || '$rawCost'.trim().isEmpty;
     return BomItemModel(
       category: _text(
         item['category'] ?? item['group'] ?? item['section'],
         '-',
       ),
-      qty: _int(item['qty'] ?? item['quantity']),
-      mark: _text(item['mark'] ?? item['itemCode'], '-'),
-      description: _text(item['description'] ?? item['name'], '-'),
-      part: _text(item['partCode'] ?? item['part'] ?? item['partNumber'], '-'),
-      color: _text(item['color'], '-'),
+      qty: _int(
+        item['qty'] ??
+            item['quantity'] ??
+            item['count'] ??
+            item['totalQty'] ??
+            item['noOfItems'] ??
+            item['pieces'],
+      ),
+      mark: _text(
+        item['mark'] ??
+            item['markId'] ??
+            item['markNumber'] ??
+            item['markNo'] ??
+            item['mark_no'] ??
+            item['itemCode'] ??
+            item['tag'],
+        '-',
+      ),
+      description: _text(
+        item['description'] ?? item['desc'] ?? item['name'] ?? item['title'],
+        '-',
+      ),
+      part: _text(
+        item['partCode'] ??
+            item['part'] ??
+            item['partNumber'] ??
+            item['part_number'] ??
+            item['partName'],
+        '-',
+      ),
+      color: _text(item['color'] ?? item['partColor'] ?? item['colour'], '-'),
       angle: _text(item['angle'], '-'),
-      thick: _text(item['thick'] ?? item['thickness'], '-'),
-      length: _text(item['length'], '0'),
-      weight: _compact(_double(item['weight'] ?? item['totalWeight'])),
+      thick: _text(
+        item['thick'] ?? item['thickness'] ?? item['gauge'] ?? item['type'],
+        '-',
+      ),
+      length: _text(
+        item['lengthRaw'] ??
+            item['length'] ??
+            item['itemLength'] ??
+            item['len'] ??
+            (item['lengthFeet'] != null ? "${item['lengthFeet']}'" : null),
+        '0',
+      ),
+      weight: _compact(
+        _double(
+          item['weight'] ?? item['totalWeight'] ?? item['itemWeight'],
+        ),
+      ),
       amount: missing ? 'Missing' : '\$${_money(_double(rawCost))}',
       isMissing: missing,
       isFrame:

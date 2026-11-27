@@ -5,6 +5,7 @@ import '../../../app/widgets/common_snackbar.dart';
 import '../../freight_carriers/repository/freight_carriers_repository.dart';
 import '../model/delivery_details_model.dart';
 import '../repository/delivery_details_repository.dart';
+import '../../project_details/controller/project_details_controller.dart';
 
 class DeliveryDetailsController extends GetxController {
   final DeliveryDetailsRepository repository;
@@ -1217,6 +1218,12 @@ class DeliveryDetailsController extends GetxController {
         bidDeadline: DateTime.now().add(const Duration(days: 3)),
       );
       Get.back();
+      if (projectLeadId.value.isNotEmpty) {
+        await repository.updateProjectLifecycle(projectLeadId.value, 'ready_for_delivery');
+        if (Get.isRegistered<ProjectDetailsController>()) {
+          Get.find<ProjectDetailsController>().loadProjectDetails();
+        }
+      }
       CommonSnackbar.showSuccess(
         title: 'Bids sent',
         message: 'Sent to ${data['sentTo'] ?? selectedCarrierIds.length} carriers.',

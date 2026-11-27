@@ -9,10 +9,13 @@ import '../../../app/repositories/workflow_repository.dart';
 import '../../../app/services/shared_pref_service.dart';
 import '../../../app/services/plant_socket_service.dart';
 import '../../../app/utils/app_colors.dart';
+import '../../../app/walkthrough/walkthrough_keys.dart';
 import '../controller/home_controller.dart';
 
 class DashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const DashboardAppBar({super.key});
+  const DashboardAppBar({super.key, this.isWalkthroughHost = false});
+
+  final bool isWalkthroughHost;
 
   @override
   Size get preferredSize => const Size.fromHeight(72);
@@ -57,6 +60,7 @@ class DashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
         children: [
           // Menu button
           Container(
+            key: isWalkthroughHost ? WalkthroughKeys.appBarMenu : null,
             width: 44,
             height: 44,
             decoration: BoxDecoration(
@@ -75,6 +79,7 @@ class DashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
           const SizedBox(width: 14),
           // User info
           Column(
+            key: isWalkthroughHost ? WalkthroughKeys.appBarUserInfo : null,
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -97,35 +102,10 @@ class DashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
             ],
           ),
           const Spacer(),
-          // Search box
-          Flexible(
-            child: Container(
-              constraints: const BoxConstraints(maxWidth: 280),
-              height: 40,
-              decoration: BoxDecoration(
-                color: AppColors.inputBackground,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.inputBorder),
-              ),
-              child: const TextField(
-                decoration: InputDecoration(
-                  hintText: 'Search...',
-                  hintStyle: TextStyle(fontSize: 13, color: AppColors.textHint),
-                  prefixIcon: Icon(
-                    Icons.search,
-                    size: 18,
-                    color: AppColors.textSecondary,
-                  ),
-                  border: InputBorder.none,
-                  contentPadding: EdgeInsets.symmetric(vertical: 8),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
 
           // Notification Bell with Popover Menu
           PopupMenuButton<void>(
+            key: isWalkthroughHost ? WalkthroughKeys.appBarNotifications : null,
             offset: const Offset(0, 50),
             elevation: 8,
             shape: RoundedRectangleBorder(
@@ -248,6 +228,7 @@ class DashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
                 if (Get.isRegistered<SharedPrefService>()) {
                   await Get.find<SharedPrefService>().clearSession();
                   await Get.find<SharedPrefService>().clearDashboardCache();
+                  await Get.find<SharedPrefService>().resetWalkthrough();
                 }
                 Get.offAllNamed(AppRoutes.login, arguments: {'manualLogout': true});
               } else if (value == 'profile') {

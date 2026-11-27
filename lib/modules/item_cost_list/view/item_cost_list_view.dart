@@ -106,8 +106,10 @@ class ItemCostListView extends GetView<ItemCostController> {
             children: [
               Row(
                 children: [
-                  const AppBackButton(),
-                  const SizedBox(width: 8),
+                  if (AppBackButton.shouldShow(context)) ...[
+                    const AppBackButton(),
+                    const SizedBox(width: 8),
+                  ],
                   const Expanded(
                     child: Text(
                       'Item Cost List',
@@ -136,8 +138,10 @@ class ItemCostListView extends GetView<ItemCostController> {
         return Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            const AppBackButton(),
-            const SizedBox(width: 12),
+            if (AppBackButton.shouldShow(context)) ...[
+              const AppBackButton(),
+              const SizedBox(width: 12),
+            ],
             const Text(
               'Item Cost List',
               style: TextStyle(

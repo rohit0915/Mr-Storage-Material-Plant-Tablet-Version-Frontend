@@ -144,5 +144,30 @@ class SharedPrefService extends GetxService {
   String? getLastShipperRequestId() {
     return _prefs.getString(_lastShipperRequestIdKey);
   }
+
+  // Walkthrough Status & Preferences
+  static const String _walkthroughCompletedKey = 'has_completed_plant_walkthrough';
+  static const String _walkthroughVoiceEnabledKey = 'walkthrough_voice_enabled';
+
+  Future<bool> setWalkthroughCompleted(bool completed) async {
+    return await _prefs.setBool(_walkthroughCompletedKey, completed);
+  }
+
+  bool isWalkthroughCompleted() {
+    return _prefs.getBool(_walkthroughCompletedKey) ?? false;
+  }
+
+  Future<bool> setWalkthroughVoiceEnabled(bool enabled) async {
+    return await _prefs.setBool(_walkthroughVoiceEnabledKey, enabled);
+  }
+
+  bool isWalkthroughVoiceEnabled() {
+    return _prefs.getBool(_walkthroughVoiceEnabledKey) ?? true;
+  }
+
+  Future<bool> resetWalkthrough() async {
+    return await _prefs.remove(_walkthroughCompletedKey);
+  }
 }
+
 

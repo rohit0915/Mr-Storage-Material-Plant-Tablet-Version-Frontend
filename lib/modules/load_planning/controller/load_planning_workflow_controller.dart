@@ -14,6 +14,7 @@ import '../repository/bundle_plan_repository.dart';
 import '../../freight_carriers/repository/freight_carriers_repository.dart';
 import '../repository/load_planning_repository.dart';
 import '../../project_details/repository/project_details_repository.dart';
+import '../../project_details/controller/project_details_controller.dart';
 import '../widgets/freight_request_sent_success_dialog.dart';
 
 class LoadPlanningWorkflowController extends GetxController {
@@ -1095,6 +1096,12 @@ class LoadPlanningWorkflowController extends GetxController {
         payload['bidDeadline'] as String,
         projectId: projectId,
       );
+      if (projectId.isNotEmpty) {
+        await loadPlanningRepository.updateProjectLifecycle(projectId, 'ready_for_delivery');
+        if (Get.isRegistered<ProjectDetailsController>()) {
+          Get.find<ProjectDetailsController>().loadProjectDetails();
+        }
+      }
     }
   }
 
@@ -1510,6 +1517,10 @@ class LoadPlanningWorkflowController extends GetxController {
         await _optional(
           () => loadPlanningRepository.confirmProjectTruckPlan(projectId),
         );
+        await loadPlanningRepository.updateProjectLifecycle(projectId, 'shipper_prepared');
+        if (Get.isRegistered<ProjectDetailsController>()) {
+          Get.find<ProjectDetailsController>().loadProjectDetails();
+        }
       }
       await goToStep(3);
     }, 'Unable to generate packing list');
@@ -1595,6 +1606,12 @@ class LoadPlanningWorkflowController extends GetxController {
         b.status = 'Confirmed';
       }
       bundleList.refresh();
+      if (projectId.isNotEmpty) {
+        await loadPlanningRepository.updateProjectLifecycle(projectId, 'packing_bundling');
+        if (Get.isRegistered<ProjectDetailsController>()) {
+          Get.find<ProjectDetailsController>().loadProjectDetails();
+        }
+      }
       CommonSnackbar.showSuccess(
         title: 'Bundle Plan Confirmed',
         message: 'Bundle plan has been confirmed successfully.',

@@ -68,6 +68,7 @@ class DeliveryCalendarView extends GetView<DeliveryCalendarController> {
   }
 
   Widget _buildHeaderToolbar(BuildContext context) {
+    final bool showBack = AppBackButton.shouldShow(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final isCompact = constraints.maxWidth < 880;
@@ -78,8 +79,10 @@ class DeliveryCalendarView extends GetView<DeliveryCalendarController> {
             children: [
               Row(
                 children: [
-                  const AppBackButton(),
-                  const SizedBox(width: 14),
+                  if (showBack) ...[
+                    const AppBackButton(),
+                    const SizedBox(width: 14),
+                  ],
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -127,8 +130,10 @@ class DeliveryCalendarView extends GetView<DeliveryCalendarController> {
 
         return Row(
           children: [
-            const AppBackButton(),
-            const SizedBox(width: 16),
+            if (showBack) ...[
+              const AppBackButton(),
+              const SizedBox(width: 16),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

@@ -247,7 +247,6 @@ class SingleBuildingUploadBomDialog extends StatelessWidget {
                             if (success) {
                               Get.back(); // close the dialog
                               await onUploaded?.call();
-                              print('BOM uploaded: Extraction has started. Confirm every building BOM before consolidating.');
                             }
                           },
                     style: ElevatedButton.styleFrom(

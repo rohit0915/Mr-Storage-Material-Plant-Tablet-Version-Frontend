@@ -102,6 +102,15 @@ class DeliveryDetailsRepository {
     throw Exception(body is Map ? body['message'] : 'Unable to send bids.');
   }
 
+  Future<void> updateProjectLifecycle(String leadId, String lifecycleStatus) async {
+    try {
+      await apiClient.put(
+        ApiEndpoints.plantProjectLifecycle(leadId),
+        data: {'lifecycleStatus': lifecycleStatus},
+      );
+    } catch (_) {}
+  }
+
   Future<void> update(String id, Map<String, dynamic> body, {String? leadId}) async {
     dynamic lastError;
     final endpoints = <String>[

@@ -6,6 +6,7 @@ import '../../../app/widgets/app_shimmer.dart';
 import '../../../app/widgets/common_loader.dart';
 import '../../../app/widgets/common_error_widget.dart';
 import '../../../app/widgets/common_pagination.dart';
+import '../../../app/walkthrough/walkthrough_keys.dart';
 import '../../home/widgets/app_drawer.dart';
 import '../../home/widgets/dashboard_app_bar.dart';
 import '../controller/load_planning_controller.dart';
@@ -43,11 +44,20 @@ class LoadPlanningView extends GetView<LoadPlanningController> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildHeaderToolbar(),
+                      Container(
+                        key: WalkthroughKeys.loadPlanningHeader,
+                        child: _buildHeaderToolbar(context),
+                      ),
                       const SizedBox(height: 20),
-                      _buildFilterRow(),
+                      Container(
+                        key: WalkthroughKeys.loadPlanningFilter,
+                        child: _buildFilterRow(),
+                      ),
                       const SizedBox(height: 16),
-                      _buildProjectsTableCard(),
+                      Container(
+                        key: WalkthroughKeys.loadPlanningTable,
+                        child: _buildProjectsTableCard(),
+                      ),
                       const SizedBox(height: 16),
                       _buildPaginationFooter(),
                       const SizedBox(height: 32),
@@ -62,7 +72,8 @@ class LoadPlanningView extends GetView<LoadPlanningController> {
     );
   }
 
-  Widget _buildHeaderToolbar() {
+  Widget _buildHeaderToolbar(BuildContext context) {
+    final bool showBack = AppBackButton.shouldShow(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -70,8 +81,10 @@ class LoadPlanningView extends GetView<LoadPlanningController> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const AppBackButton(),
-            const SizedBox(width: 16),
+            if (showBack) ...[
+              const AppBackButton(),
+              const SizedBox(width: 16),
+            ],
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: const [

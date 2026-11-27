@@ -1,11 +1,14 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:get/get.dart';
 import 'package:printing/printing.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../app/network/api_endpoints.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../app/services/shared_pref_service.dart';
+import '../../../app/utils/app_constants.dart';
 import '../../../app/widgets/common_snackbar.dart';
 import '../../comparison_result/controller/comparison_result_controller.dart';
 import '../../shipper_files/repository/shipper_request_workflow_repository.dart';
@@ -180,7 +183,7 @@ class ShipperFileDetailsController extends GetxController {
       uploadedDate.value = _date(
         data['uploadedDate'] ?? document['uploadedDate'],
       );
-      fileUrl.value = (data['fileUrl'] ?? document['fileUrl'] ?? '').toString();
+      fileUrl.value = _extractFileUrl(data, document, request);
       pdfBytes.value = null;
       status.value = _title(
         data['fileStatus'] ??
@@ -231,7 +234,7 @@ class ShipperFileDetailsController extends GetxController {
         return;
       }
       if (fileUrl.value.isNotEmpty) {
-        await loadPdfPreview();
+        await loadPdfPreview(refreshMetadata: true);
         if (pdfBytes.value != null) {
           await Printing.sharePdf(
             bytes: pdfBytes.value!,
@@ -239,10 +242,39 @@ class ShipperFileDetailsController extends GetxController {
                 ? fileName.value
                 : 'shipper_file.pdf',
           );
+          return;
         }
+        await openFileExternal();
       }
     } catch (e) {
       CommonSnackbar.showError(title: 'Download failed', message: e.toString());
+    }
+  }
+
+  Future<void> openFileExternal() async {
+    final raw = fileUrl.value.trim();
+    if (raw.isEmpty) {
+      CommonSnackbar.showError(
+        title: 'Unavailable',
+        message: 'No file URL available to open.',
+      );
+      return;
+    }
+    var target = raw;
+    if (!target.startsWith('http://') && !target.startsWith('https://')) {
+      final origin = AppConstants.serverOrigin;
+      target = target.startsWith('/') ? '$origin$target' : '$origin/$target';
+    }
+    final uri = Uri.tryParse(target);
+    if (uri != null && uri.hasScheme) {
+      final launched =
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!launched) {
+        CommonSnackbar.showError(
+          title: 'Unable to open',
+          message: 'Could not launch URL externally.',
+        );
+      }
     }
   }
 
@@ -272,36 +304,169 @@ class ShipperFileDetailsController extends GetxController {
     if (pdfBytes.value == null) await loadPdfPreview();
   }
 
-  Future<void> loadPdfPreview() async {
-    final url = fileUrl.value.trim();
+  Future<void> loadPdfPreview({bool refreshMetadata = false}) async {
+    if (refreshMetadata && requestId.value.isNotEmpty) {
+      try {
+        final freshData = await repository.document(requestId.value);
+        final freshDoc = _map(freshData['document']);
+        final freshReq = _map(freshData['request']);
+        final freshUrl = _extractFileUrl(freshData, freshDoc, freshReq);
+        if (freshUrl.isNotEmpty) {
+          fileUrl.value = freshUrl;
+        }
+      } catch (_) {}
+    }
+
+    var url = fileUrl.value.trim();
     if (url.isEmpty) {
       pdfError.value = 'Shipper file URL was not returned by the server.';
       return;
     }
     isPdfLoading.value = true;
     pdfError.value = '';
-    try {
-      final response = await Dio().get<List<int>>(
-        url,
-        options: Options(responseType: ResponseType.bytes),
-      );
-      final bytes = Uint8List.fromList(response.data ?? const <int>[]);
-      final isPdf =
-          bytes.length >= 4 &&
+
+    // If relative path, prepend backend base origin
+    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+      final origin = AppConstants.serverOrigin;
+      url = url.startsWith('/') ? '$origin$url' : '$origin/$url';
+    }
+
+    final token = Get.isRegistered<SharedPrefService>()
+        ? Get.find<SharedPrefService>().getToken()
+        : null;
+
+    final isBackendHost = url.contains(AppConstants.serverOrigin) ||
+        url.contains('flyweistechnology') ||
+        url.contains('mr-storage-backend') ||
+        url.contains('/api/');
+
+    List<int>? fileBytes;
+    dynamic lastError;
+
+    // Strategy 1: If on backend host, use Authorization Bearer token
+    if (isBackendHost) {
+      try {
+        final response = await Dio().get<List<int>>(
+          url,
+          options: Options(
+            responseType: ResponseType.bytes,
+            headers: {
+              if (token != null && token.isNotEmpty)
+                'Authorization': 'Bearer $token',
+            },
+          ),
+        );
+        fileBytes = response.data;
+      } catch (e) {
+        lastError = e;
+      }
+    } else {
+      // Strategy 2: For external hosts (e.g. AWS S3), call without Auth headers first
+      try {
+        final response = await Dio().get<List<int>>(
+          url,
+          options: Options(responseType: ResponseType.bytes),
+        );
+        fileBytes = response.data;
+      } catch (e) {
+        lastError = e;
+        // Strategy 2b: If external host rejected without auth, try with Bearer token
+        if (e is DioException &&
+            (e.response?.statusCode == 401 || e.response?.statusCode == 403) &&
+            token != null &&
+            token.isNotEmpty) {
+          try {
+            final authResponse = await Dio().get<List<int>>(
+              url,
+              options: Options(
+                responseType: ResponseType.bytes,
+                headers: {'Authorization': 'Bearer $token'},
+              ),
+            );
+            fileBytes = authResponse.data;
+            lastError = null;
+          } catch (_) {}
+        }
+      }
+    }
+
+    if (fileBytes != null && fileBytes.isNotEmpty) {
+      final bytes = Uint8List.fromList(fileBytes);
+      final isPdf = bytes.length >= 4 &&
           bytes[0] == 0x25 &&
           bytes[1] == 0x50 &&
           bytes[2] == 0x44 &&
-          bytes[3] == 0x46;
+          bytes[3] == 0x46; // %PDF
       if (!isPdf) {
-        throw Exception('The uploaded shipper file is not a valid PDF.');
+        pdfBytes.value = null;
+        pdfError.value = 'The uploaded file is not a valid PDF document.';
+      } else {
+        pdfBytes.value = bytes;
+        pdfError.value = '';
       }
-      pdfBytes.value = bytes;
-    } catch (error) {
-      pdfBytes.value = null;
-      pdfError.value = 'Unable to load the uploaded shipper PDF: $error';
-    } finally {
       isPdfLoading.value = false;
+      return;
     }
+
+    pdfBytes.value = null;
+    if (lastError is DioException) {
+      final statusCode = lastError.response?.statusCode;
+      String? serverMsg;
+      try {
+        final rawData = lastError.response?.data;
+        if (rawData is List<int>) {
+          final decoded = utf8.decode(rawData);
+          if (decoded.contains('Request has expired')) {
+            serverMsg =
+                'The cloud storage link has expired (uploaded on $uploadedDate).';
+          } else if (decoded.contains('AccessDenied')) {
+            serverMsg =
+                'Access was denied by the storage provider (bucket is private or access expired).';
+          }
+        }
+      } catch (_) {}
+
+      if (statusCode == 403) {
+        pdfError.value = serverMsg ??
+            'Storage server returned 403 Forbidden. The file link may have expired or requires refreshed permissions from the server.';
+      } else if (statusCode == 404) {
+        pdfError.value = 'The shipper PDF file was not found (HTTP 404).';
+      } else {
+        pdfError.value =
+            'Unable to load the uploaded shipper PDF: ${lastError.message ?? lastError.toString()}';
+      }
+    } else {
+      pdfError.value =
+          'Unable to load the uploaded shipper PDF: ${lastError ?? 'Unknown error'}';
+    }
+    isPdfLoading.value = false;
+  }
+
+  String _extractFileUrl(
+    Map<String, dynamic> data,
+    Map<String, dynamic> doc,
+    Map<String, dynamic> req,
+  ) {
+    const keys = [
+      'signedUrl',
+      'downloadUrl',
+      'presignedUrl',
+      'url',
+      'fileUrl',
+      'pdfUrl',
+      'documentUrl',
+      'file_url',
+      'signed_url',
+    ];
+    for (final map in [data, doc, req]) {
+      for (final key in keys) {
+        final val = map[key]?.toString().trim();
+        if (val != null && val.isNotEmpty && val != 'null') {
+          return val;
+        }
+      }
+    }
+    return '';
   }
 
   Future<void> startLoadPlanning() async {

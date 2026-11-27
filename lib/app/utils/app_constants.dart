@@ -1,11 +1,10 @@
 class AppConstants {
   AppConstants._();
 
-  static const String appName = 'Steel Building Depot Plant Panel';
+  static const String appName = 'Steel Building Depot Plant';
 
   // API Base URL
-  static const String baseUrl =
-      'https://mr-storage-backend-025k.onrender.com/api/';
+  static const String baseUrl = 'https://uat.flyweistechnology.com/api/';
   static String get serverOrigin => Uri.parse(baseUrl).origin;
 
   // Timeout

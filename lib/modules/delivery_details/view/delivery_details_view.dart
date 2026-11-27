@@ -8,7 +8,6 @@ import '../../home/widgets/dashboard_app_bar.dart';
 import '../controller/delivery_details_controller.dart';
 import '../widgets/edit_delivery_dialog.dart';
 import '../widgets/reschedule_delivery_dialog.dart';
-import '../widgets/send_bids_dialog.dart';
 
 class DeliveryDetailsView extends GetView<DeliveryDetailsController> {
   const DeliveryDetailsView({super.key});

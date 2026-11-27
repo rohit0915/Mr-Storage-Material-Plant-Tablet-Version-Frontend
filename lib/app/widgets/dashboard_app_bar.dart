@@ -94,32 +94,6 @@ class DashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
             ],
           ),
           const Spacer(),
-          // Search box
-          Flexible(
-            child: Container(
-              constraints: const BoxConstraints(maxWidth: 280),
-              height: 40,
-              decoration: BoxDecoration(
-                color: AppColors.inputBackground,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.inputBorder),
-              ),
-              child: const TextField(
-                decoration: InputDecoration(
-                  hintText: 'Search...',
-                  hintStyle: TextStyle(fontSize: 13, color: AppColors.textHint),
-                  prefixIcon: Icon(
-                    Icons.search,
-                    size: 18,
-                    color: AppColors.textSecondary,
-                  ),
-                  border: InputBorder.none,
-                  contentPadding: EdgeInsets.symmetric(vertical: 8),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
 
           // Notification Bell with Popover Menu
           PopupMenuButton<void>(

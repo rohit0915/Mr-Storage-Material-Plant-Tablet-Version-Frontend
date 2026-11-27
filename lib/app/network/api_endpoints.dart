@@ -165,4 +165,12 @@ class ApiEndpoints {
       'plant/customer-direct-chat/conversations';
   static String plantCustomerDirectChatMessages(String customerId) =>
       'plant/customer-direct-chat/$customerId/messages';
+
+  // Plant Additional Material Requests & Mismatch Orders
+  static String plantAdditionalMaterialRequests(String leadId) =>
+      'plant/projects/$leadId/additional-material-requests';
+  static String plantMismatchOrders(String leadId) =>
+      'plant/projects/$leadId/mismatch-orders';
+  static String plantUpdateMismatchOrderStatus(String mismatchId) =>
+      'plant/mismatch-orders/$mismatchId/status';
 }

@@ -7,7 +7,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../app/utils/app_colors.dart';
 import '../../../app/utils/app_images.dart';
 import '../../../app/widgets/common_snackbar.dart';
-import '../controller/project_drawings_controller.dart';
 import '../model/project_drawings_model.dart';
 
 class DrawingDetailsDialog extends StatefulWidget {
@@ -24,39 +23,11 @@ class _DrawingDetailsDialogState extends State<DrawingDetailsDialog> {
   bool _isLoading = false;
   bool _isPdf = false;
   bool _hasError = false;
-  late String _currentStatus;
 
   @override
   void initState() {
     super.initState();
-    _currentStatus = widget.item.status;
     _checkAndLoadContent();
-  }
-
-  void _handleApprove() {
-    setState(() {
-      _currentStatus = 'Approved';
-    });
-    if (Get.isRegistered<ProjectDrawingsController>()) {
-      Get.find<ProjectDrawingsController>().updateItemStatus(widget.item.id, 'Approved');
-    }
-    CommonSnackbar.showSuccess(
-      title: 'Drawing Approved',
-      message: '${widget.item.title} has been approved.',
-    );
-  }
-
-  void _handleRevisionRequired() {
-    setState(() {
-      _currentStatus = 'Revision Required';
-    });
-    if (Get.isRegistered<ProjectDrawingsController>()) {
-      Get.find<ProjectDrawingsController>().updateItemStatus(widget.item.id, 'Revision Required');
-    }
-    CommonSnackbar.showInfo(
-      title: 'Status Updated',
-      message: '${widget.item.title} marked as Revision Required.',
-    );
   }
 
   Future<void> _checkAndLoadContent() async {
@@ -224,9 +195,7 @@ class _DrawingDetailsDialogState extends State<DrawingDetailsDialog> {
 
             const SizedBox(height: 20),
 
-            // Bottom Toolbar: Download Button & Action Buttons / Status Pill
-            // If drawing is not approved, show "Revision Required" and "Approve".
-            // If drawing is approved, do not show them (show "Approved" status pill instead).
+            // Bottom Toolbar: Download Button & Status Pill
             Row(
               children: [
                 // Download Button
@@ -255,87 +224,56 @@ class _DrawingDetailsDialogState extends State<DrawingDetailsDialog> {
                 ),
                 const Spacer(),
 
-                if (_currentStatus.trim().toLowerCase() == 'approved')
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF16A34A),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: const [
-                        Icon(
-                          Icons.check_circle_outline,
-                          size: 15,
-                          color: Colors.white,
-                        ),
-                        SizedBox(width: 6),
-                        Text(
-                          'Approved',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                else ...[
-                  ElevatedButton(
-                    onPressed: _handleRevisionRequired,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFEA580C),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 10,
-                      ),
-                    ),
-                    child: const Text(
-                      'Revision Required',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  ElevatedButton(
-                    onPressed: _handleApprove,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF22C55E),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 10,
-                      ),
-                    ),
-                    child: const Text(
-                      'Approve',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ],
+                // Status Pill (Reflecting Customer Approval Status)
+                _buildStatusPill(widget.item.status),
               ],
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildStatusPill(String status) {
+    Color bg;
+    IconData icon;
+    final lower = status.toLowerCase();
+
+    if (lower == 'approved') {
+      bg = const Color(0xFF16A34A);
+      icon = Icons.check_circle_outline;
+    } else if (lower.contains('revision') || lower == 'rejected') {
+      bg = const Color(0xFFDC2626);
+      icon = Icons.error_outline;
+    } else {
+      // Pending Review / Waiting for Customer Approval
+      bg = const Color(0xFFD97706);
+      icon = Icons.hourglass_top_rounded;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 18,
+        vertical: 8,
+      ),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: Colors.white),
+          const SizedBox(width: 6),
+          Text(
+            status.isEmpty ? 'Pending Review' : status,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
+          ),
+        ],
       ),
     );
   }

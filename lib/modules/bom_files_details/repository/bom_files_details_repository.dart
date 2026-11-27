@@ -36,6 +36,15 @@ class BomFilesDetailsRepository {
     }
   }
 
+  Future<void> updateProjectLifecycle(String leadId, String lifecycleStatus) async {
+    try {
+      await apiClient.put(
+        ApiEndpoints.plantProjectLifecycle(leadId),
+        data: {'lifecycleStatus': lifecycleStatus},
+      );
+    } catch (_) {}
+  }
+
   Future<Map<String, dynamic>> fetchProjectDetail(String leadId) async {
     try {
       final response =

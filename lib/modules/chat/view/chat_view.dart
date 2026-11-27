@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../../../app/utils/app_colors.dart';
 import '../../../app/utils/app_logger.dart';
 import '../../../app/widgets/app_back_button.dart';
+import '../../../app/walkthrough/walkthrough_keys.dart';
 import '../../home/widgets/app_drawer.dart';
 import '../../home/widgets/dashboard_app_bar.dart';
 import '../controller/chat_controller.dart';
@@ -34,11 +35,15 @@ class ChatView extends GetView<ChatController> {
             // Header Toolbar with Back Button
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Row(
-                children: const [
-                  AppBackButton(),
-                  SizedBox(width: 12),
-                  Text(
+              child: Builder(builder: (context) {
+                final bool showBack = AppBackButton.shouldShow(context);
+                return Row(
+                  children: [
+                    if (showBack) ...[
+                      const AppBackButton(),
+                      const SizedBox(width: 12),
+                    ],
+                    const Text(
                     'Chat & Collaboration',
                     style: TextStyle(
                       fontSize: 18,
@@ -47,8 +52,9 @@ class ChatView extends GetView<ChatController> {
                     ),
                   ),
                 ],
-              ),
-            ),
+              );
+            }),
+          ),
 
             // Chat Split Layout
             Expanded(
@@ -59,21 +65,26 @@ class ChatView extends GetView<ChatController> {
                   child: Row(
                     children: [
                       // Left Sidebar
-                      ChatSidebar(
-                        onNewChatPressed: () {
-                          Get.dialog(const NewChatDialog());
-                        },
+                      Container(
+                        key: WalkthroughKeys.chatSidebar,
+                        child: ChatSidebar(
+                          onNewChatPressed: () {
+                            Get.dialog(const NewChatDialog());
+                          },
+                        ),
                       ),
 
                       // Center Chat Content & Right Side Panel Overlay
                       Expanded(
-                        child: Stack(
-                          fit: StackFit.expand,
-                          alignment: Alignment.centerRight,
-                          children: [
-                            // Base Content
-                            Positioned.fill(
-                              child: Obx(() {
+                        child: Container(
+                          key: WalkthroughKeys.chatThread,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            alignment: Alignment.centerRight,
+                            children: [
+                              // Base Content
+                              Positioned.fill(
+                                child: Obx(() {
                                 if (controller.selectedChat.value == null) {
                                   return const ChatEmptyView();
                                 }
@@ -182,6 +193,7 @@ class ChatView extends GetView<ChatController> {
                           ],
                         ),
                       ),
+                    ),
                     ],
                   ),
                 ),

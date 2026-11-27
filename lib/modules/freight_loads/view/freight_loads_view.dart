@@ -4,6 +4,7 @@ import '../../../app/utils/app_colors.dart';
 import '../../../app/widgets/app_back_button.dart';
 import '../../../app/widgets/app_shimmer.dart';
 import '../../../app/widgets/common_loader.dart';
+import '../../../app/walkthrough/walkthrough_keys.dart';
 import '../../home/widgets/app_drawer.dart';
 import '../../home/widgets/dashboard_app_bar.dart';
 import '../binding/freight_loads_binding.dart';
@@ -43,13 +44,25 @@ class FreightLoadsView extends GetView<FreightLoadsController> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildHeaderToolbar(),
+                      Container(
+                        key: WalkthroughKeys.freightHeader,
+                        child: _buildHeaderToolbar(context),
+                      ),
                       const SizedBox(height: 16),
-                      _buildSummaryStatsRow(),
+                      Container(
+                        key: WalkthroughKeys.freightStatsRow,
+                        child: _buildSummaryStatsRow(),
+                      ),
                       const SizedBox(height: 20),
-                      _buildFilterRow(),
+                      Container(
+                        key: WalkthroughKeys.freightFilterRow,
+                        child: _buildFilterRow(),
+                      ),
                       const SizedBox(height: 16),
-                      _buildFreightLoadsTableCard(),
+                      Container(
+                        key: WalkthroughKeys.freightLoadsTable,
+                        child: _buildFreightLoadsTableCard(),
+                      ),
                       const SizedBox(height: 32),
                     ],
                   ),
@@ -62,15 +75,18 @@ class FreightLoadsView extends GetView<FreightLoadsController> {
     );
   }
 
-  Widget _buildHeaderToolbar() {
+  Widget _buildHeaderToolbar(BuildContext context) {
+    final bool showBack = AppBackButton.shouldShow(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Row(
           children: [
-            const AppBackButton(),
-            const SizedBox(width: 16),
+            if (showBack) ...[
+              const AppBackButton(),
+              const SizedBox(width: 16),
+            ],
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: const [

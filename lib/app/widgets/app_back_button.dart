@@ -11,8 +11,21 @@ class AppBackButton extends StatelessWidget {
     this.label = 'Back',
   });
 
+  /// Check whether the back button should be shown.
+  /// If navigation originated from drawer or the navigator cannot pop, returns false.
+  static bool shouldShow(BuildContext context) {
+    if (!Navigator.canPop(context)) return false;
+    final args = Get.arguments;
+    if (args is Map && args['fromDrawer'] == true) return false;
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!shouldShow(context)) {
+      return const SizedBox.shrink();
+    }
+
     return ElevatedButton.icon(
       onPressed: onPressed ?? () => Get.back(),
       icon: const Icon(Icons.arrow_back, size: 16, color: Colors.white),

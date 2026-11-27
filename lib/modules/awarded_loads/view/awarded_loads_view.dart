@@ -38,7 +38,7 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildHeaderToolbar(),
+                      _buildHeaderToolbar(context),
                       const SizedBox(height: 16),
                       _buildSummaryStatsRow(),
                       const SizedBox(height: 20),
@@ -57,15 +57,18 @@ class AwardedLoadsView extends GetView<AwardedLoadsController> {
     );
   }
 
-  Widget _buildHeaderToolbar() {
+  Widget _buildHeaderToolbar(BuildContext context) {
+    final bool showBack = AppBackButton.shouldShow(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Row(
           children: [
-            const AppBackButton(),
-            const SizedBox(width: 16),
+            if (showBack) ...[
+              const AppBackButton(),
+              const SizedBox(width: 16),
+            ],
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: const [

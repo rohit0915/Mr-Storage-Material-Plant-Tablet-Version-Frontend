@@ -45,7 +45,7 @@ class UploadedBomFilesView extends GetView<UploadedBomFilesController> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildTopHeaderRow(),
+                      _buildTopHeaderRow(context),
                       const SizedBox(height: 20),
                       _buildSummaryCardsRow(),
                       const SizedBox(height: 20),
@@ -66,12 +66,15 @@ class UploadedBomFilesView extends GetView<UploadedBomFilesController> {
     );
   }
 
-  Widget _buildTopHeaderRow() {
+  Widget _buildTopHeaderRow(BuildContext context) {
+    final bool showBack = AppBackButton.shouldShow(context);
     return Row(
-      children: const [
-        AppBackButton(),
-        SizedBox(width: 16),
-        Text(
+      children: [
+        if (showBack) ...[
+          const AppBackButton(),
+          const SizedBox(width: 16),
+        ],
+        const Text(
           'Uploaded BOM Files',
           style: TextStyle(
             fontSize: 22,

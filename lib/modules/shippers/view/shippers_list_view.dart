@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../app/widgets/app_back_button.dart';
 import '../../../app/widgets/common_loader.dart';
+import '../../../app/walkthrough/walkthrough_keys.dart';
 import '../../home/widgets/app_drawer.dart';
 import '../../home/widgets/dashboard_app_bar.dart';
 import '../controller/shippers_controller.dart';
@@ -34,42 +35,56 @@ class ShippersListView extends GetView<ShippersController> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Header title & subtitle
-                      Row(
-                        children: [
-                          const AppBackButton(),
-                          const SizedBox(width: 16),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: const [
-                              Text(
-                                'Logistics',
-                                style: TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF1E293B),
+                      Container(
+                        key: WalkthroughKeys.shippersHeader,
+                        child: Builder(builder: (context) {
+                          final bool showBack = AppBackButton.shouldShow(context);
+                          return Row(
+                            children: [
+                              if (showBack) ...[
+                                const AppBackButton(),
+                                const SizedBox(width: 16),
+                              ],
+                              Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: const [
+                                Text(
+                                  'Logistics',
+                                  style: TextStyle(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF1E293B),
+                                  ),
                                 ),
-                              ),
-                              SizedBox(height: 4),
-                              Text(
-                                'Manage Shipper companies and material vendors',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: Color(0xFF64748B),
+                                SizedBox(height: 4),
+                                Text(
+                                  'Manage Shipper companies and material vendors',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: Color(0xFF64748B),
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
+                              ],
+                            ),
+                          ],
+                        );
+                      }),
+                    ),
+                    const SizedBox(height: 20),
 
                       // Filter & Action Toolbar Box
-                      _buildSearchAndActionBox(context),
+                      Container(
+                        key: WalkthroughKeys.shippersSearchBox,
+                        child: _buildSearchAndActionBox(context),
+                      ),
 
                       const SizedBox(height: 20),
 
                       // Shippers Data Table
-                      _buildShippersTable(),
+                      Container(
+                        key: WalkthroughKeys.shippersTable,
+                        child: _buildShippersTable(),
+                      ),
 
                       const SizedBox(height: 32),
                     ],

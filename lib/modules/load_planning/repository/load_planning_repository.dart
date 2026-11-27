@@ -44,6 +44,15 @@ class LoadPlanningRepository {
   Future<Map<String, dynamic>> confirmProjectTruckPlan(String leadId) =>
       _post(ApiEndpoints.plantProjectConfirmTruckPlan(leadId));
 
+  Future<void> updateProjectLifecycle(String leadId, String lifecycleStatus) async {
+    try {
+      await apiClient.put(
+        ApiEndpoints.plantProjectLifecycle(leadId),
+        data: {'lifecycleStatus': lifecycleStatus},
+      );
+    } catch (_) {}
+  }
+
   Future<Map<String, dynamic>> saveFreightDelivery(
     Map<String, dynamic> payload, {
     String? deliveryId,

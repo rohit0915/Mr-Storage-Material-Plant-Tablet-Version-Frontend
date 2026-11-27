@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../app/utils/app_colors.dart';
+import '../../../app/walkthrough/walkthrough_keys.dart';
 import '../../home/widgets/app_drawer.dart';
 import '../../home/widgets/dashboard_app_bar.dart';
 import '../controller/projects_controller.dart';
@@ -35,21 +36,23 @@ class ProjectsView extends GetView<ProjectsController> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Projects Header
-                      const ProjectsHeader(),
+                      ProjectsHeader(key: WalkthroughKeys.projectsHeader),
 
                       // Stat Cards (Total Projects, Active Projects, Pending, Canceled)
                       Obx(
                         () => ProjectsStatCards(
+                          key: WalkthroughKeys.projectsStatCards,
                           stats: controller.projectStats.toList(),
                         ),
                       ),
 
                       // Toolbar (Import CSV, Export Data, Filter dropdowns)
-                      const ProjectsToolbar(),
+                      ProjectsToolbar(key: WalkthroughKeys.projectsToolbar),
 
                       // Projects Data Table
                       Obx(
                         () => ProjectsDataTable(
+                          key: WalkthroughKeys.projectsDataTable,
                           items: controller.paginatedProjectItems,
                           selectAll: controller.selectAllRows.value,
                           onSelectAll: controller.toggleSelectAll,
@@ -74,3 +77,4 @@ class ProjectsView extends GetView<ProjectsController> {
     );
   }
 }
+

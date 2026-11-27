@@ -191,6 +191,44 @@ class LoginView extends GetView<LoginController> {
                           ),
                           const SizedBox(height: 24),
                           
+                          // Error Message Banner
+                          Obx(() {
+                            if (controller.errorMessage.isEmpty) {
+                              return const SizedBox.shrink();
+                            }
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 16),
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFEF2F2),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: const Color(0xFFFCA5A5)),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Icon(
+                                    Icons.error_outline_rounded,
+                                    color: Color(0xFFDC2626),
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      controller.errorMessage.value,
+                                      style: const TextStyle(
+                                        color: Color(0xFFDC2626),
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w500,
+                                        height: 1.3,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }),
+                          
                           // Login Button
                           Obx(() => controller.isLoading.value
                               ? const Center(
@@ -201,8 +239,8 @@ class LoginView extends GetView<LoginController> {
                                 )
                               : CommonButton(
                                   text: 'Login',
-                                  backgroundColor: controller.isFormValid.value ? AppColors.primary : AppColors.primaryLight,
-                                  onPressed: controller.isFormValid.value ? controller.login : () {},
+                                  backgroundColor: AppColors.primary,
+                                  onPressed: controller.login,
                                 )),
                         ],
                       ),

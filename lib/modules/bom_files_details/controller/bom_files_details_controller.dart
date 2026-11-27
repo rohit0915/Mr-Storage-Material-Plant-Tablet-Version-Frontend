@@ -407,15 +407,17 @@ class BomFilesDetailsController extends GetxController {
     try {
       await repository.confirmBuilding(buildingId.value);
       isConfirmed.value = true;
+      final pId = projectId.value.isNotEmpty
+          ? projectId.value
+          : (Get.parameters['projectId'] ?? Get.parameters['id'] ?? '');
+      if (pId.isNotEmpty) {
+        await repository.updateProjectLifecycle(pId, 'bom_review');
+      }
       if (Get.isRegistered<ProjectDetailsController>()) {
         final projectController = Get.find<ProjectDetailsController>();
         projectController.markBuildingAsConfirmed(buildingId.value);
         projectController.loadProjectDetails();
       }
-      CommonSnackbar.showSuccess(
-        title: 'BOM Confirmed',
-        message: 'BOM has been confirmed successfully.',
-      );
       Get.back();
       Future.microtask(() {
         if (Get.isRegistered<ProjectDetailsController>()) {

@@ -165,17 +165,4 @@ class ProjectDrawingsController extends GetxController {
                     item.status == 'Revision Required')),
       )
       .toList();
-
-  void updateItemStatus(String itemId, String newStatus) {
-    final dIndex = drawings.indexWhere((d) => d.id == itemId);
-    if (dIndex != -1) {
-      drawings[dIndex] = drawings[dIndex].copyWith(status: newStatus);
-      drawings.refresh();
-    }
-    final pIndex = photos.indexWhere((p) => p.id == itemId);
-    if (pIndex != -1) {
-      photos[pIndex] = photos[pIndex].copyWith(status: newStatus);
-      photos.refresh();
-    }
-  }
 }

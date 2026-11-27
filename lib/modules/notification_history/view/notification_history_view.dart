@@ -51,11 +51,15 @@ class NotificationHistoryView extends GetView<NotificationHistoryController> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Header Section
-                      Row(
-                        children: [
-                          const AppBackButton(),
-                          const SizedBox(width: 16),
-                          Expanded(
+                      Builder(builder: (context) {
+                        final bool showBack = AppBackButton.shouldShow(context);
+                        return Row(
+                          children: [
+                            if (showBack) ...[
+                              const AppBackButton(),
+                              const SizedBox(width: 16),
+                            ],
+                            Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: const [
@@ -79,8 +83,9 @@ class NotificationHistoryView extends GetView<NotificationHistoryController> {
                             ),
                           ),
                         ],
-                      ),
-                      const SizedBox(height: 24),
+                      );
+                    }),
+                    const SizedBox(height: 24),
 
                       // 4 Summary Metric Cards Row
                       _buildSummaryStatsRow(),

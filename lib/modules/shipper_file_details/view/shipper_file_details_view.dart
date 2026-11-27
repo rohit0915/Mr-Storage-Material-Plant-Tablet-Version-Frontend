@@ -494,13 +494,54 @@ class ShipperFileDetailsView extends GetView<ShipperFileDetailsController> {
                         child: Text(
                           controller.pdfError.value,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.white),
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 13,
+                            height: 1.4,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: controller.loadPdfPreview,
-                        child: const Text('Retry PDF'),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 12,
+                        runSpacing: 8,
+                        children: [
+                          ElevatedButton.icon(
+                            onPressed: () =>
+                                controller.loadPdfPreview(refreshMetadata: true),
+                            icon: const Icon(Icons.refresh, size: 16),
+                            label: const Text('Retry & Refresh'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF2563EB),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 10,
+                              ),
+                            ),
+                          ),
+                          if (controller.fileUrl.value.isNotEmpty)
+                            OutlinedButton.icon(
+                              onPressed: controller.openFileExternal,
+                              icon: const Icon(
+                                Icons.open_in_new,
+                                size: 16,
+                                color: Colors.white,
+                              ),
+                              label: const Text(
+                                'Open External',
+                                style: TextStyle(color: Colors.white),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                side: const BorderSide(color: Colors.white54),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 10,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ],
                   ),

@@ -43,7 +43,7 @@ class PackingListView extends GetView<PackingListController> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildHeaderToolbar(),
+                      _buildHeaderToolbar(context),
                       const SizedBox(height: 20),
                       _buildFilterRow(),
                       const SizedBox(height: 16),
@@ -62,7 +62,8 @@ class PackingListView extends GetView<PackingListController> {
     );
   }
 
-  Widget _buildHeaderToolbar() {
+  Widget _buildHeaderToolbar(BuildContext context) {
+    final bool showBack = AppBackButton.shouldShow(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -70,8 +71,10 @@ class PackingListView extends GetView<PackingListController> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const AppBackButton(),
-            const SizedBox(width: 16),
+            if (showBack) ...[
+              const AppBackButton(),
+              const SizedBox(width: 16),
+            ],
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: const [

@@ -6,6 +6,7 @@ import '../../../app/widgets/app_back_button.dart';
 import '../../../app/widgets/app_shimmer.dart';
 import '../../../app/widgets/common_loader.dart';
 import '../../../app/routes/app_routes.dart';
+import '../../../app/walkthrough/walkthrough_keys.dart';
 import '../../home/widgets/app_drawer.dart';
 import '../../home/widgets/dashboard_app_bar.dart';
 import '../controller/all_deliveries_controller.dart';
@@ -61,41 +62,55 @@ class _AllDeliveriesViewState extends State<AllDeliveriesView> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Header Section
-                      Row(
-                        children: [
-                          const AppBackButton(),
-                          const SizedBox(width: 16),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: const [
-                              Text(
-                                'All Deliveries',
-                                style: TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF1E293B),
+                      Container(
+                        key: WalkthroughKeys.deliveriesHeader,
+                        child: Builder(builder: (context) {
+                          final bool showBack = AppBackButton.shouldShow(context);
+                          return Row(
+                            children: [
+                              if (showBack) ...[
+                                const AppBackButton(),
+                                const SizedBox(width: 16),
+                              ],
+                              Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: const [
+                                Text(
+                                  'All Deliveries',
+                                  style: TextStyle(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF1E293B),
+                                  ),
                                 ),
-                              ),
-                              SizedBox(height: 4),
-                              Text(
-                                'Comprehensive delivery management and tracking',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: Color(0xFF64748B),
+                                SizedBox(height: 4),
+                                Text(
+                                  'Comprehensive delivery management and tracking',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: Color(0xFF64748B),
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
-                        ],
+                              ],
+                            ),
+                          ],
+                        );
+                      }),
+                    ),
+                    const SizedBox(height: 20),
+
+                      // 2-Row Metric Summary Cards Grid (8 Cards total)
+                      Container(
+                        key: WalkthroughKeys.deliveriesStatsGrid,
+                        child: _buildMetricCardsGrid(statsMap),
                       ),
                       const SizedBox(height: 20),
 
-                      // 2-Row Metric Summary Cards Grid (8 Cards total)
-                      _buildMetricCardsGrid(statsMap),
-                      const SizedBox(height: 20),
-
                       // Search & Quick Action Bar
-                      _buildSearchAndActionBar(context),
+                      Container(
+                        key: WalkthroughKeys.deliveriesSearchBar,
+                        child: _buildSearchAndActionBar(context),
+                      ),
                       const SizedBox(height: 12),
 
                       // Expandable Advanced Filters Panel
@@ -109,22 +124,24 @@ class _AllDeliveriesViewState extends State<AllDeliveriesView> {
                       const SizedBox(height: 16),
 
                       // Deliveries Data Table Card with Exact Design Colors
-                      if (controller.errorMessage.value.isNotEmpty)
-                        Container(
-                          padding: const EdgeInsets.all(24),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Center(
-                            child: Text(
-                              controller.errorMessage.value,
-                              style: const TextStyle(color: Colors.red),
-                            ),
-                          ),
-                        )
-                      else
-                        _buildDeliveriesTableCard(context),
+                      Container(
+                        key: WalkthroughKeys.deliveriesDataTable,
+                        child: controller.errorMessage.value.isNotEmpty
+                            ? Container(
+                                padding: const EdgeInsets.all(24),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    controller.errorMessage.value,
+                                    style: const TextStyle(color: Colors.red),
+                                  ),
+                                ),
+                              )
+                            : _buildDeliveriesTableCard(context),
+                      ),
                       const SizedBox(height: 16),
 
                       // Pagination Footer Card

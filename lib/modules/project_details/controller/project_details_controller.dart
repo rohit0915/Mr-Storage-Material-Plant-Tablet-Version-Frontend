@@ -278,8 +278,22 @@ class ProjectDetailsController extends GetxController {
           leadObj['lifecycleHistory'] ??
           lifecycleData?['steps'] ??
           lifecycleData?['history'];
+
+      final statusFromLifecycle = (lifecycleData?['lifecycleStatus'] ??
+              lifecycleData?['currentStage'] ??
+              lifecycleData?['stage'] ??
+              lifecycleData?['status'])
+          ?.toString();
+
+      final effectiveStatus = (statusFromLifecycle != null &&
+              statusFromLifecycle.trim().isNotEmpty)
+          ? statusFromLifecycle.trim()
+          : rawStatus;
+
+      projectStatus.value = _formatStatusText(effectiveStatus);
+
       _buildLifecycleStepsFromHistory(
-        rawStatus,
+        effectiveStatus,
         historyList is List ? historyList : null,
       );
 
@@ -514,11 +528,19 @@ class ProjectDetailsController extends GetxController {
               .map((job) => (job['bomJobId'] ?? job['jobId'] ?? '').toString())
               .where((id) => id.isNotEmpty),
         );
+        if (currentStepIndex.value < 2) {
+          // Advance to 'bom_received' (Step 3)
+          await safeUpdateLifecycle('bom_received');
+        }
       } else {
         await repository!.registerDrawings(
           leadId: projectId,
           drawings: registeredFiles,
         );
+        if (currentStepIndex.value < 1) {
+          // Advance to 'drawings_received' (Step 2)
+          await safeUpdateLifecycle('drawings_received');
+        }
       }
       await _reloadExistingUploads();
       if (isBom) _startBomStatusPolling();
@@ -556,6 +578,10 @@ class ProjectDetailsController extends GetxController {
     uploadError.value = '';
     try {
       await repository!.generateConsolidatedBom(projectId);
+      if (currentStepIndex.value < 3) {
+        // Advance to 'bom_review' (Step 4)
+        await safeUpdateLifecycle('bom_review');
+      }
       return true;
     } catch (error) {
       uploadError.value = error.toString().replaceFirst('Exception: ', '');
@@ -783,20 +809,79 @@ class ProjectDetailsController extends GetxController {
       }
     }
 
-    final lowerCurrent = currentStageRaw.toLowerCase();
+    String normalize(String s) =>
+        s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+
+    final normalizedCurrent = normalize(currentStageRaw);
     int currentIdx = defaultStageTitles.indexWhere(
-      (s) => s['key'] == lowerCurrent,
+      (s) =>
+          normalize(s['key']!) == normalizedCurrent ||
+          normalize(s['title']!) == normalizedCurrent,
     );
+
     if (currentIdx == -1) {
-      currentIdx = 1; // Default to Drawings Received (Step 2)
+      if (normalizedCurrent.contains('delivered')) {
+        currentIdx = 12; // Delivered
+      } else if (normalizedCurrent.contains('dispatch')) {
+        currentIdx = 11; // Dispatched
+      } else if (normalizedCurrent.contains('delivery') ||
+          normalizedCurrent.contains('freight')) {
+        currentIdx = 10; // Ready For Delivery
+      } else if (normalizedCurrent.contains('shipper') ||
+          normalizedCurrent.contains('truck')) {
+        currentIdx = 9; // Shipper Prepared
+      } else if (normalizedCurrent.contains('bundle') ||
+          normalizedCurrent.contains('packing')) {
+        currentIdx = 8; // Packing Bundling
+      } else if (normalizedCurrent.contains('inspect') ||
+          normalizedCurrent.contains('quality')) {
+        currentIdx = 7; // Quality Inspection
+      } else if (normalizedCurrent.contains('fabricat')) {
+        currentIdx = 6; // Fabrication Started
+      } else if (normalizedCurrent.contains('production') ||
+          normalizedCurrent.contains('inproduction')) {
+        currentIdx = 5; // Production Planning
+      } else if (normalizedCurrent.contains('material')) {
+        currentIdx = 4; // Material Check
+      } else if (normalizedCurrent.contains('review')) {
+        currentIdx = 3; // Bom Review
+      } else if (normalizedCurrent.contains('bom')) {
+        currentIdx = 2; // Bom Received
+      } else if (normalizedCurrent.contains('drawing')) {
+        currentIdx = 1; // Drawings Received
+      } else {
+        currentIdx = 0; // Released to plant
+      }
+    }
+
+    // Auto-advance based on actual project artifacts if status is behind
+    final hasConfirmedBom = buildings.isNotEmpty &&
+        buildings.any((b) {
+          final f = existingBomFiles[buildingId(b)];
+          return f != null && f['isConfirmed'] == true;
+        });
+    final hasBomUploaded = existingBomFiles.isNotEmpty ||
+        buildings.any((b) => existingBomFiles[buildingId(b)] != null);
+    final hasDrawings = existingDrawings.isNotEmpty;
+
+    if (hasConfirmedBom && currentIdx < 3) {
+      currentIdx = 3; // Bom Review
+    } else if (hasBomUploaded && currentIdx < 2) {
+      currentIdx = 2; // Bom Received
+    } else if (hasDrawings && currentIdx < 1) {
+      currentIdx = 1; // Drawings Received
     }
 
     currentStepIndex.value = currentIdx;
 
+    final fallbackDate = createdOn.value.isNotEmpty && createdOn.value != 'N/A'
+        ? createdOn.value
+        : _formatDate(DateTime.now().toIso8601String());
+
     final steps = List.generate(defaultStageTitles.length, (i) {
       final key = defaultStageTitles[i]['key']!;
       final title = defaultStageTitles[i]['title']!;
-      final date = datesByStage[key] ?? (i <= currentIdx ? '12/08/26' : '');
+      final date = datesByStage[key] ?? (i <= currentIdx ? fallbackDate : '');
       final isCompleted = i < currentIdx;
       final isCurrent = i == currentIdx;
 
@@ -865,8 +950,11 @@ class ProjectDetailsController extends GetxController {
         '${step.title} (Step ${index + 1} of ${lifecycleSteps.length})';
     activeStepDesc.value =
         'Plan Production Schedule, assign resources and determine fabrication priority for this project.';
-    plannedStartDate.value = step.date.isNotEmpty ? step.date : '12/08/26';
-    targetCompletionDate.value = step.date.isNotEmpty ? step.date : '12/08/26';
+    final fallbackDate = createdOn.value.isNotEmpty && createdOn.value != 'N/A'
+        ? createdOn.value
+        : _formatDate(DateTime.now().toIso8601String());
+    plannedStartDate.value = step.date.isNotEmpty ? step.date : fallbackDate;
+    targetCompletionDate.value = step.date.isNotEmpty ? step.date : fallbackDate;
     assignedPlanner.value =
         salesPerson.value.isNotEmpty && salesPerson.value != 'N/A'
         ? salesPerson.value
@@ -942,26 +1030,47 @@ class ProjectDetailsController extends GetxController {
     }
   }
 
+  static const List<String> lifecycleStageKeys = [
+    'released_to_plant',
+    'drawings_received',
+    'bom_received',
+    'bom_review',
+    'material_check',
+    'production_planning',
+    'fabrication_started',
+    'quality_inspection',
+    'packing_bundling',
+    'shipper_prepared',
+    'ready_for_delivery',
+    'dispatched',
+    'delivered',
+  ];
+
+  Future<void> safeUpdateLifecycle(String stageKey, {String? note}) async {
+    if (repository == null || projectId.isEmpty) return;
+    try {
+      await repository!.updateLifecycle(
+        leadId: projectId,
+        lifecycleStatus: stageKey,
+        note: note,
+      );
+      await loadProjectDetails();
+    } catch (_) {}
+  }
+
+  Future<void> advanceLifecycleTo(String targetStageKey) async {
+    final targetIdx = lifecycleStageKeys.indexOf(targetStageKey);
+    if (targetIdx == -1) return;
+    if (currentStepIndex.value < targetIdx) {
+      await safeUpdateLifecycle(targetStageKey);
+    }
+  }
+
   Future<bool> updateStepStatus(int newIndex, {String? note}) async {
-    const stageKeys = [
-      'released_to_plant',
-      'drawings_received',
-      'bom_received',
-      'bom_review',
-      'material_check',
-      'production_planning',
-      'fabrication_started',
-      'quality_inspection',
-      'packing_bundling',
-      'shipper_prepared',
-      'ready_for_delivery',
-      'dispatched',
-      'delivered',
-    ];
     if (repository == null ||
         projectId.isEmpty ||
         newIndex < 0 ||
-        newIndex >= stageKeys.length) {
+        newIndex >= lifecycleStageKeys.length) {
       errorMessage.value = 'Unable to update this project step.';
       return false;
     }
@@ -971,7 +1080,7 @@ class ProjectDetailsController extends GetxController {
     try {
       await repository!.updateLifecycle(
         leadId: projectId,
-        lifecycleStatus: stageKeys[newIndex],
+        lifecycleStatus: lifecycleStageKeys[newIndex],
         note: note,
       );
       if (note != null && note.trim().isNotEmpty) {

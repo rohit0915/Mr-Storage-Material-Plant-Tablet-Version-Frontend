@@ -7,12 +7,16 @@ class ProjectsHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool showBack = AppBackButton.shouldShow(context);
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
       child: Row(
         children: [
-          const AppBackButton(),
-          const SizedBox(width: 16),
+          if (showBack) ...[
+            const AppBackButton(),
+            const SizedBox(width: 16),
+          ],
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: const [

@@ -7,6 +7,7 @@ import '../../../app/network/exceptions.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../app/services/shared_pref_service.dart';
 import '../../../app/services/plant_socket_service.dart';
+import '../../../app/utils/app_logger.dart';
 import '../../../app/widgets/common_snackbar.dart';
 
 class LoginController extends GetxController {
@@ -17,6 +18,7 @@ class LoginController extends GetxController {
   final RxBool rememberMe = true.obs;
   final RxBool isLoading = false.obs;
   final RxBool isPasswordVisible = false.obs;
+  final RxString errorMessage = ''.obs;
 
   void togglePasswordVisibility() {
     isPasswordVisible.value = !isPasswordVisible.value;
@@ -68,6 +70,7 @@ class LoginController extends GetxController {
   }
 
   void _validateForm() {
+    errorMessage.value = '';
     final identifier = emailController.text.trim();
     final phone = identifier.replaceAll(RegExp(r'[\s()-]'), '');
     final emailValid = GetUtils.isEmail(identifier) ||
@@ -88,16 +91,41 @@ class LoginController extends GetxController {
   }
 
   Future<void> login() async {
-    if (!isFormValid.value || isLoading.value) return;
+    if (isLoading.value) return;
 
+    final identifier = emailController.text.trim();
+    final password = passwordController.text
+        .replaceAll(RegExp(r'[\u200B-\u200D\uFEFF\u2028\u2029]'), '')
+        .trim();
+
+    if (identifier.isEmpty) {
+      errorMessage.value = 'Please enter your email or phone number.';
+      return;
+    }
+
+    final phone = identifier.replaceAll(RegExp(r'[\s()-]'), '');
+    final emailValid = GetUtils.isEmail(identifier) ||
+        RegExp(r'^\+?\d{7,15}$').hasMatch(phone);
+    if (!emailValid) {
+      errorMessage.value = 'Please enter a valid email address or phone number.';
+      return;
+    }
+
+    if (password.isEmpty) {
+      errorMessage.value = 'Please enter your password.';
+      return;
+    }
+
+    errorMessage.value = '';
     isLoading.value = true;
     try {
+      AppLogger.info('Attempting login for: $identifier');
       final apiClient = Get.find<ApiClient>();
       final response = await apiClient.post(
         ApiEndpoints.login,
         data: {
-          'email': emailController.text.trim(),
-          'password': passwordController.text,
+          'email': identifier,
+          'password': password,
         },
       );
 
@@ -128,13 +156,16 @@ class LoginController extends GetxController {
 
           if (rememberMe.value) {
             await prefService.saveCredentials(
-              email: emailController.text.trim(),
-              password: passwordController.text,
+              email: identifier,
+              password: password,
               remember: true,
             );
           } else {
             await prefService.clearSavedCredentials();
           }
+
+          // Reset walkthrough so user gets the walkthrough on login
+          await prefService.resetWalkthrough();
         }
 
         CommonSnackbar.showSuccess(
@@ -146,14 +177,20 @@ class LoginController extends GetxController {
           Get.find<PlantSocketService>().connect();
         }
 
-        Get.offAllNamed(AppRoutes.home);
+        Get.offAllNamed(AppRoutes.home, arguments: {'fromLogin': true});
       } else {
         final msg = responseData?['message'] ?? 'Login failed';
+        errorMessage.value = msg.toString();
+        AppLogger.error('Login failed response: $msg');
         CommonSnackbar.showError(title: 'Login Error', message: msg.toString());
       }
     } on AppException catch (e) {
+      errorMessage.value = e.message;
+      AppLogger.error('AppException during login: ${e.message}');
       CommonSnackbar.showError(title: 'Login Error', message: e.message);
     } catch (e) {
+      errorMessage.value = e.toString();
+      AppLogger.error('Unexpected error during login: $e');
       CommonSnackbar.showError(title: 'Login Error', message: e.toString());
     } finally {
       isLoading.value = false;

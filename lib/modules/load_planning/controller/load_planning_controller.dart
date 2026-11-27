@@ -6,6 +6,7 @@ import '../../../app/widgets/common_snackbar.dart';
 import '../model/load_planning_model.dart';
 import '../repository/bundle_plan_repository.dart';
 import '../repository/load_planning_repository.dart';
+import '../../project_details/controller/project_details_controller.dart';
 
 class LoadPlanningController extends GetxController {
   final LoadPlanningRepository repository;
@@ -307,6 +308,12 @@ class LoadPlanningController extends GetxController {
   Future<void> confirmBundlePlan() async {
     if (bundlePlanId.value.isEmpty) return;
     await bundlePlanRepository.confirm(bundlePlanId.value);
+    if (selectedProjectId.value.isNotEmpty) {
+      await repository.updateProjectLifecycle(selectedProjectId.value, 'packing_bundling');
+      if (Get.isRegistered<ProjectDetailsController>()) {
+        Get.find<ProjectDetailsController>().loadProjectDetails();
+      }
+    }
     await loadProjectLoadPlans(selectedProjectId.value);
     CommonSnackbar.showSuccess(
       title: 'Bundle plan confirmed',

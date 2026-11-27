@@ -4,6 +4,7 @@
 
 list(APPEND FLUTTER_PLUGIN_LIST
   file_saver
+  flutter_tts
   printing
   share_plus
   url_launcher_windows

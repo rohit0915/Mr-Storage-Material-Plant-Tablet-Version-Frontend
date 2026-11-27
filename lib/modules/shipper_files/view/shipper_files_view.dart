@@ -54,7 +54,7 @@ class ShipperFilesView extends GetView<ShipperFilesController> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Header Title & Subtitle Toolbar
-                      _buildHeaderToolbar(),
+                      _buildHeaderToolbar(context),
                       const SizedBox(height: 16),
 
                       // Search & Filter Bar
@@ -79,11 +79,14 @@ class ShipperFilesView extends GetView<ShipperFilesController> {
     );
   }
 
-  Widget _buildHeaderToolbar() {
+  Widget _buildHeaderToolbar(BuildContext context) {
+    final bool showBack = AppBackButton.shouldShow(context);
     return Row(
       children: [
-        const AppBackButton(),
-        const SizedBox(width: 16),
+        if (showBack) ...[
+          const AppBackButton(),
+          const SizedBox(width: 16),
+        ],
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: const [

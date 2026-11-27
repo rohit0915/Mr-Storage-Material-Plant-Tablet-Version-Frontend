@@ -37,11 +37,15 @@ class FreightCarriersView extends GetView<FreightCarriersController> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Header Title & Subtitle
-                      Row(
-                        children: [
-                          const AppBackButton(),
-                          const SizedBox(width: 16),
-                          Column(
+                      Builder(builder: (context) {
+                        final bool showBack = AppBackButton.shouldShow(context);
+                        return Row(
+                          children: [
+                            if (showBack) ...[
+                              const AppBackButton(),
+                              const SizedBox(width: 16),
+                            ],
+                            Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: const [
                               Text(
@@ -63,7 +67,8 @@ class FreightCarriersView extends GetView<FreightCarriersController> {
                             ],
                           ),
                         ],
-                      ),
+                      );
+                    }),
 
                       const SizedBox(height: 24),
 
